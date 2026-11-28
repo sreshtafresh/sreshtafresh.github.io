@@ -236,7 +236,7 @@
   (function buildPad() {
     var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'], h = '';
     for (var i = 0; i < keys.length; i++) {
-      h += '<button data-k="' + keys[i] + '" class="' + (keys[i] === 'go' ? 'go' : '') + '">' + (keys[i] === 'del' ? '⌫' : keys[i] === 'go' ? '✓' : keys[i]) + '</button>';
+      h += '<button data-k="' + keys[i] + '" class="' + (keys[i] === 'go' ? 'go' : '') + '">' + (keys[i] === 'del' ? '←' : keys[i] === 'go' ? '✓' : keys[i]) + '</button>';
     }
     $('pad').innerHTML = h;
   })();
@@ -434,7 +434,7 @@
   var AMT = '';
   (function buildAmtPad() {
     var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'], h = '';
-    for (var i = 0; i < keys.length; i++) h += '<button data-k="' + keys[i] + '">' + (keys[i] === 'del' ? '⌫' : keys[i]) + '</button>';
+    for (var i = 0; i < keys.length; i++) h += '<button data-k="' + keys[i] + '">' + (keys[i] === 'del' ? '←' : keys[i]) + '</button>';
     $('amtPad').innerHTML = h;
   })();
   function drawAmt() { $('amtShow').textContent = '₹' + (AMT || '0'); }
