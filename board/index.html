@@ -508,6 +508,14 @@
   }
   clock();
   setInterval(clock, 5000);
+  // Hidden way out for the owner, only inside the Kindle app: tap the clock 5 times within 3 s → the Kindle's Settings.
+  var taps = 0, tapT = null;
+  $('clock').onclick = function () {
+    taps++;
+    clearTimeout(tapT);
+    tapT = setTimeout(function () { taps = 0; }, 3000);
+    if (taps >= 5) { taps = 0; if (window.SFApp && SFApp.openSettings) SFApp.openSettings(); }
+  };
   setInterval(poll, POLL_MS);
   if (PIN) { $('pinCover').className = 'cover hidden'; poll(); } else showPin('');
   window.SFBoard = { poll: poll };   // the app can ask for a refresh (e.g. when the screen turns on)
