@@ -113,7 +113,8 @@
   .b-qr { background: #fff3d6; color: #6b4a00; }
   .qrsub { color: #55635a; font-weight: 700; margin: 2px 0 10px; }
   .qr { width: 300px; height: 300px; margin: 0 auto; }
-  .qr img, .qr canvas { display: block; margin: 0 auto; }
+  .qr { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; background: #fff; }
+  .qr img { display: block; margin: 0 auto; image-rendering: -webkit-optimize-contrast; image-rendering: pixelated; }
   .qrid { font-size: 18px; font-weight: 800; margin-top: 10px; }
   .qrhint { color: #55635a; font-size: 14px; margin: 2px 0 12px; }
   .qrbox button { border: 0; border-radius: 10px; padding: 12px 40px; font-size: 17px; font-weight: 800; }
@@ -182,7 +183,8 @@
   <div class="cover dim hidden" id="askCover"><div class="ask"><p id="askTxt"></p><div class="acts"><button class="b-alt" id="askNo">No</button><button class="b-done" id="askYes">Yes</button></div></div></div>
 
 <script src="../config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- QR as a plain GIF image (no canvas): the Kindle's old browser mis-drew the canvas-based QR -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -417,10 +419,13 @@
     $('qrId').textContent = UPI ? 'UPI ID: ' + UPI : 'No UPI ID set (Settings → UPI_ID in the Sheet)';
     var link = 'upi://pay?pa=' + encodeURIComponent(UPI) + '&pn=' + encodeURIComponent(name) +
       '&am=' + Number(amount).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(name);
-    if (!window.QRCode) $('qrImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
+    if (!window.qrcode) $('qrImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
     else if (UPI && QR_DONE !== link) {
-      $('qrImg').innerHTML = '';
-      new QRCode($('qrImg'), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+      var qr = qrcode(0, 'M');
+      qr.addData(link);
+      qr.make();
+      var cell = Math.max(3, Math.floor(280 / (qr.getModuleCount() + 4)));   // whole pixels per square: sharp, no blur
+      $('qrImg').innerHTML = qr.createImgTag(cell, cell * 2, 'UPI payment QR');
       QR_DONE = link;
     }
     $('qrCover').className = 'cover dim';
