@@ -289,13 +289,28 @@
     }
     lastOk = Date.now();
     $('dot').className = 'dot ok';
-    $('status').textContent = '';
+    if (Date.now() > noteUntil) $('status').textContent = '';   // a 'not saved' message stays a few seconds
     if (r.board.same) return;
     DATA = r.board;
     VER = DATA.ver || '';
     $('shop').textContent = DATA.shop || 'Sreshta Fresh';
+    applyPending();   // taps still on their way to the shop stay applied
     checkNew();
     render();
+  }
+
+  // ---------- instant taps: the card moves at once; the shop confirms in the background ----------
+  var PENDING = {}, noteUntil = 0;   // order id → 'pack' | 'complete', until the shop has answered
+  function applyPending() {
+    if (!DATA) return;
+    var keep = [];
+    for (var i = 0; i < DATA.orders.length; i++) {
+      var o = DATA.orders[i], step = PENDING[o.id];
+      if (step === 'complete') continue;                       // handed over: gone from the board
+      if (step === 'pack' && o.status === 'Placed') o.status = 'Packed';
+      keep.push(o);
+    }
+    DATA.orders = keep;
   }
   /** Orders not seen before (first load: none are "new", so a restart doesn't ring for old orders). */
   function checkNew() {
@@ -371,9 +386,24 @@
   });
   function act(o, step, pay) {
     if (SEEN) SEEN[o.id] = true;   // handled: no longer "new"
+    PENDING[o.id] = step;
+    applyPending();
+    render();                      // the card moves / disappears right away
     $('status').textContent = 'Saving…';
+    send(o, step, pay, 0);
+  }
+  function send(o, step, pay, tries) {
     call({ action: 'boardAct', pin: PIN, name: 'Order board', orderId: o.id, step: step, payment: pay }, function (r) {
-      if (!r.ok && !r.net) { $('status').textContent = r.error || ''; VER = ''; poll(); return; }
+      if (r.net && tries < 3) { setTimeout(function () { send(o, step, pay, tries + 1); }, 4000); return; }   // no connection: try again
+      delete PENDING[o.id];
+      if (!r.ok) {   // the shop said no (e.g. already handed over from the staff app): undo and show why
+        $('status').textContent = (r.net ? 'Not saved (no connection): ' + o.name : r.error || 'Not saved');
+        noteUntil = Date.now() + 8000;
+        VER = '';
+        poll();
+        return;
+      }
+      $('status').textContent = '';
       got(r);
     });
   }
