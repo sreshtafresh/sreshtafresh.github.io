@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Orders · Sreshta Fresh</title>
+<link rel="icon" href="../icon.png">
+<!--
+  ORDER BOARD for the counter tablet (Kindle Fire, Fire OS 5 = Android 5.1 / an old Chromium).
+  Written in plain ES5 and old-style CSS on purpose: no let/const/arrows, no fetch/Promise, no CSS grid,
+  flex gap, variables or clamp(), so it runs on that 2015 browser engine.
+  Talks to the shop (Apps Script, address in config.js) with the staff PIN: boardData / boardAct.
+  The Kindle app (APK) shows this page full screen; it may provide window.SFApp (wake the screen, keep it on).
+-->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #0b2f1d; color: #fff; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; overflow: hidden; }
+  button { font-family: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* top bar */
+  .bar { height: 52px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 16px; background: #082417; border-bottom: 3px solid #f8b226; }
+  .bar .brand { font-weight: 800; font-size: 19px; }
+  .bar .brand b { color: #f8b226; }
+  .bar .sp { -webkit-flex: 1; flex: 1; }
+  .bar .clock { font-weight: 700; font-size: 18px; margin-left: 16px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #9aa69e; margin-left: 14px; }
+  .dot.ok { background: #2ecc71; } .dot.bad { background: #e74c3c; }
+  .gear { margin-left: 14px; background: none; border: 0; color: rgba(255,255,255,.55); font-size: 20px; padding: 6px; }
+
+  /* columns: to pack | packed (to hand over) */
+  .main { position: absolute; top: 55px; left: 0; right: 0; bottom: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .cols { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
+  .col { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .col + .col { border-left: 2px solid rgba(255,255,255,.08); }
+  .col h2 { margin: 0; padding: 10px 14px 8px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #f8b226; }
+  .col h2 span { display: inline-block; min-width: 26px; padding: 1px 8px; margin-left: 6px; border-radius: 12px; background: #f8b226; color: #0b2f1d; text-align: center; letter-spacing: 0; }
+  .list { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 10px 10px; }
+  .empty { color: rgba(255,255,255,.45); text-align: center; padding: 30px 10px; font-size: 17px; }
+
+  /* order card */
+  .card { background: #fff; color: #10251a; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; border-left: 8px solid #f8b226; }
+  .card.packed { border-left-color: #2f7d4a; }
+  .card.fresh { -webkit-animation: fresh 1s ease-in-out infinite alternate; animation: fresh 1s ease-in-out infinite alternate; }
+  @-webkit-keyframes fresh { from { box-shadow: 0 0 0 0 rgba(248,178,38,0); } to { box-shadow: 0 0 0 6px rgba(248,178,38,.9); } }
+  @keyframes fresh { from { box-shadow: 0 0 0 0 rgba(248,178,38,0); } to { box-shadow: 0 0 0 6px rgba(248,178,38,.9); } }
+  .row { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+  .who { -webkit-flex: 1; flex: 1; font-size: 21px; font-weight: 800; }
+  .total { font-size: 22px; font-weight: 900; }
+  .meta { color: #55635a; font-size: 14px; margin-top: 2px; }
+  .items { margin: 8px 0 6px; font-size: 17px; line-height: 1.45; }
+  .items div { border-top: 1px dashed #e3e0d4; padding: 2px 0; }
+  .items div:first-child { border-top: 0; }
+  .note { background: #fff6dc; color: #6b4a00; border-radius: 8px; padding: 6px 10px; font-size: 15px; margin: 6px 0; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: 800; margin-right: 6px; }
+  .tag.paid { background: #e3f1e7; color: #015c30; }
+  .tag.due { background: #fde7e4; color: #b3261e; }
+  .tag.how { background: #eef1f6; color: #1d4f91; }
+  .tag.plan { background: #f1e9fb; color: #5f259f; }
+  .acts { display: -webkit-flex; display: flex; margin-top: 10px; }
+  .acts button { -webkit-flex: 1; flex: 1; border: 0; border-radius: 10px; padding: 14px 6px; font-size: 17px; font-weight: 800; margin-left: 8px; }
+  .acts button:first-child { margin-left: 0; }
+  .b-pack { background: #f8b226; color: #0b2f1d; }
+  .b-done { background: #015c30; color: #fff; }
+  .b-alt { background: #e9ece9; color: #10251a; }
+
+  /* chicken reservations strip */
+  .resv { background: #082417; border-top: 2px solid rgba(248,178,38,.5); padding: 8px 12px; max-height: 34%; overflow-y: auto; }
+  .resv h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: #f8b226; }
+  .resv .r { display: inline-block; vertical-align: top; background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 10px; margin: 0 6px 6px 0; font-size: 15px; }
+  .resv .r b { font-size: 16px; }
+  .resv .r i { font-style: normal; color: #f8b226; font-weight: 700; }
+
+  /* new-order alert */
+  .alert { position: absolute; left: 0; right: 0; top: 55px; z-index: 20; background: #f8b226; color: #0b2f1d; padding: 16px; text-align: center; font-size: 24px; font-weight: 900; -webkit-animation: flash .8s ease-in-out infinite alternate; animation: flash .8s ease-in-out infinite alternate; }
+  .alert small { display: block; font-size: 15px; font-weight: 700; margin-top: 4px; }
+  @-webkit-keyframes flash { from { background: #f8b226; } to { background: #ffe08a; } }
+  @keyframes flash { from { background: #f8b226; } to { background: #ffe08a; } }
+
+  /* PIN screen and confirm box */
+  .cover { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 30; background: #0b2f1d; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+  .cover.dim { background: rgba(4,18,10,.8); }
+  .pinbox { text-align: center; }
+  .pinbox h1 { margin: 0 0 4px; font-size: 24px; }
+  .pinbox p { margin: 0 0 14px; color: rgba(255,255,255,.65); }
+  .dots { margin: 0 0 16px; height: 16px; }
+  .dots i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); margin: 0 7px; }
+  .dots i.on { background: #f8b226; border-color: #f8b226; }
+  .pad { width: 252px; margin: 0 auto; }
+  .pad button { width: 72px; height: 60px; margin: 6px; border-radius: 14px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 24px; font-weight: 700; }
+  .pad .go { background: #f8b226; color: #0b2f1d; }
+  .err { color: #ffb4a8; font-weight: 700; min-height: 22px; margin-top: 8px; }
+  .ask { background: #fff; color: #10251a; border-radius: 16px; padding: 20px; width: 420px; max-width: 92%; text-align: center; }
+  .ask p { font-size: 19px; font-weight: 700; margin: 0 0 16px; }
+  .ask .acts button { padding: 16px 6px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="brand">🌿 <span id="shop">Sreshta Fresh</span> · <b>Orders</b></div>
+    <div class="sp"></div>
+    <span id="status" style="font-size:13px;color:rgba(255,255,255,.6)"></span>
+    <span class="dot" id="dot"></span>
+    <span class="clock" id="clock"></span>
+    <button class="gear" id="gear" aria-label="Sign out">⚙</button>
+  </div>
+
+  <div class="main">
+    <div class="cols">
+      <div class="col"><h2>To pack <span id="nPack">0</span></h2><div class="list" id="packList"></div></div>
+      <div class="col"><h2>Packed · to hand over <span id="nDone">0</span></h2><div class="list" id="doneList"></div></div>
+    </div>
+    <div class="resv hidden" id="resv"></div>
+  </div>
+
+  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
+
+  <div class="cover" id="pinCover">
+    <div class="pinbox">
+      <h1>🌿 Order board</h1>
+      <p>Enter the staff PIN</p>
+      <div class="dots" id="pinDots"></div>
+      <div class="pad" id="pad"></div>
+      <div class="err" id="pinErr"></div>
+    </div>
+  </div>
+  <div class="cover dim hidden" id="askCover"><div class="ask"><p id="askTxt"></p><div class="acts"><button class="b-alt" id="askNo">No</button><button class="b-done" id="askYes">Yes</button></div></div></div>
+
+<script src="../config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var API = (window.SF_CONFIG || {}).API_URL || '';
+  var POLL_MS = 8000, CHIME_MS = 4000;
+  var PIN = '', DATA = null, VER = '', SEEN = null, ALARM = null, lastOk = 0, busy = false, typed = '';
+  try { PIN = localStorage.getItem('sfb_pin') || ''; } catch (e) { PIN = ''; }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function num(n) { var x = Math.round(Number(n || 0) * 100) / 100; return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function rs(n) { return '₹' + num(n); }
+  function qty(q, unit) {
+    q = Number(q || 0);
+    if (unit === 'kg' && q < 1) return Math.round(q * 1000) + ' g';
+    return (Math.round(q * 1000) / 1000) + ' ' + unit;
+  }
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // ---------- talking to the shop (XMLHttpRequest: the old browser engine may not have fetch) ----------
+  function call(body, done) {
+    if (!API || /PASTE_/.test(API) || API === 'local') { done({ ok: false, error: 'The shop address isn\'t set (config.js).' }); return; }
+    var x = new XMLHttpRequest();
+    x.open('POST', API, true);
+    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');   // a "simple" request: no CORS pre-check
+    x.timeout = 30000;
+    x.onload = function () {
+      var r; try { r = JSON.parse(x.responseText); } catch (e) { r = { ok: false, error: 'Unexpected answer from the shop.', net: true }; }
+      done(r);
+    };
+    x.onerror = x.ontimeout = function () { done({ ok: false, error: 'No connection to the shop.', net: true }); };
+    x.send(JSON.stringify(body));
+  }
+
+  // ---------- PIN ----------
+  function showPin(msg) {
+    typed = '';
+    $('pinCover').className = 'cover';
+    $('pinErr').textContent = msg || '';
+    drawDots();
+  }
+  function drawDots() {
+    var h = '', n = Math.max(4, typed.length);
+    for (var i = 0; i < n; i++) h += '<i class="' + (i < typed.length ? 'on' : '') + '"></i>';
+    $('pinDots').innerHTML = h;
+  }
+  (function buildPad() {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'], h = '';
+    for (var i = 0; i < keys.length; i++) {
+      h += '<button data-k="' + keys[i] + '" class="' + (keys[i] === 'go' ? 'go' : '') + '">' + (keys[i] === 'del' ? '⌫' : keys[i] === 'go' ? '✓' : keys[i]) + '</button>';
+    }
+    $('pad').innerHTML = h;
+  })();
+  $('pad').onclick = function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-k');
+    if (!k) return;
+    unlockSound();
+    if (k === 'del') typed = typed.slice(0, -1);
+    else if (k === 'go') { if (typed) tryPin(typed); return; }
+    else if (typed.length < 12) typed += k;
+    drawDots();
+  };
+  function tryPin(p) {
+    $('pinErr').textContent = 'Checking…';
+    call({ action: 'boardData', pin: p, name: 'Order board' }, function (r) {
+      if (!r.ok) { $('pinErr').textContent = r.error || 'Try again.'; typed = ''; drawDots(); return; }
+      PIN = p;
+      try { localStorage.setItem('sfb_pin', p); } catch (e) { /* private mode */ }
+      $('pinCover').className = 'cover hidden';
+      got(r);
+    });
+  }
+  $('gear').onclick = function () {
+    ask('Sign out of the order board?', function () {
+      PIN = ''; DATA = null; VER = ''; SEEN = null;
+      try { localStorage.removeItem('sfb_pin'); } catch (e) { /* ignore */ }
+      stopAlarm();
+      showPin('');
+    });
+  };
+
+  // ---------- confirm box ----------
+  var askYes = null;
+  function ask(txt, yes) { askYes = yes; $('askTxt').textContent = txt; $('askCover').className = 'cover dim'; }
+  $('askNo').onclick = function () { $('askCover').className = 'cover dim hidden'; askYes = null; };
+  $('askYes').onclick = function () { $('askCover').className = 'cover dim hidden'; var f = askYes; askYes = null; if (f) f(); };
+
+  // ---------- data ----------
+  function poll() {
+    if (!PIN || busy) return;
+    busy = true;
+    call({ action: 'boardData', pin: PIN, name: 'Order board', ver: VER }, function (r) { busy = false; got(r); });
+  }
+  function got(r) {
+    if (!r.ok) {
+      if (r.net) { $('dot').className = 'dot bad'; $('status').textContent = 'Offline, retrying…'; return; }
+      if (/PIN/.test(r.error || '')) { PIN = ''; try { localStorage.removeItem('sfb_pin'); } catch (e) { /* ignore */ } showPin(r.error); return; }
+      $('status').textContent = r.error || '';
+      return;
+    }
+    lastOk = Date.now();
+    $('dot').className = 'dot ok';
+    $('status').textContent = '';
+    if (r.board.same) return;
+    DATA = r.board;
+    VER = DATA.ver || '';
+    $('shop').textContent = DATA.shop || 'Sreshta Fresh';
+    checkNew();
+    render();
+  }
+  /** Orders not seen before (first load: none are "new", so a restart doesn't ring for old orders). */
+  function checkNew() {
+    var fresh = [], ids = {};
+    for (var i = 0; i < DATA.orders.length; i++) {
+      var o = DATA.orders[i];
+      ids[o.id] = true;
+      if (SEEN && !SEEN[o.id] && o.status === 'Placed') fresh.push(o);
+    }
+    if (SEEN) for (var k in SEEN) if (SEEN[k] === 'fresh' && ids[k]) ids[k] = 'fresh';
+    for (var j = 0; j < fresh.length; j++) ids[fresh[j].id] = 'fresh';
+    SEEN = ids;
+    if (fresh.length) startAlarm(fresh);
+  }
+
+  // ---------- drawing ----------
+  function card(o) {
+    var paid = o.payment !== 'Pending', h = '';
+    h += '<div class="card' + (o.status === 'Packed' ? ' packed' : '') + (SEEN && SEEN[o.id] === 'fresh' ? ' fresh' : '') + '">';
+    h += '<div class="row"><div class="who">' + esc(o.name) + (o.flat ? ' · Flat ' + esc(o.flat) : '') + '</div><div class="total">' + rs(o.total) + '</div></div>';
+    h += '<div class="meta">' + (o.apartment ? esc(o.apartment) + ' · ' : '') + esc(o.time || '') + (o.date !== (DATA && DATA.today) ? ' (' + esc(o.date) + ')' : '') + ' · ' + esc(o.phone) + '</div>';
+    h += '<div class="items">';
+    for (var i = 0; i < o.items.length; i++) h += '<div>' + esc(o.items[i].item) + ' · <b>' + esc(qty(o.items[i].qty, o.items[i].unit)) + '</b></div>';
+    h += '</div>';
+    h += '<span class="tag ' + (paid ? 'paid' : 'due') + '">' + (paid ? '✓ Paid ' + (o.payment === 'Razorpay' ? 'online' : esc(o.payment)) : 'Collect ' + rs(o.total)) + '</span>';
+    h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '🛵 Deliver' : '🚶 Pickup') + '</span>';
+    if (o.planId) h += '<span class="tag plan">🗓️ Weekly plan</span>';
+    if (o.notes) h += '<div class="note">📝 ' + esc(o.notes) + '</div>';
+    h += '<div class="acts">';
+    if (o.status === 'Placed') h += '<button class="b-pack" data-do="pack" data-id="' + esc(o.id) + '">📦 Packed</button>';
+    else if (paid) h += '<button class="b-done" data-do="complete" data-pay="Pending" data-id="' + esc(o.id) + '">✓ Handed over</button>';
+    else h += '<button class="b-done" data-do="complete" data-pay="Cash" data-id="' + esc(o.id) + '">Paid · Cash</button>' +
+      '<button class="b-done" data-do="complete" data-pay="PhonePe" data-id="' + esc(o.id) + '">Paid · PhonePe</button>' +
+      '<button class="b-alt" data-do="complete" data-pay="Pending" data-id="' + esc(o.id) + '">Not paid yet</button>';
+    return h + '</div></div>';
+  }
+  function render() {
+    if (!DATA) return;
+    var pack = [], done = [];
+    for (var i = 0; i < DATA.orders.length; i++) (DATA.orders[i].status === 'Placed' ? pack : done).push(DATA.orders[i]);
+    $('nPack').textContent = pack.length;
+    $('nDone').textContent = done.length;
+    $('packList').innerHTML = pack.length ? pack.map(card).join('') : '<div class="empty">No new orders 🌿</div>';
+    $('doneList').innerHTML = done.length ? done.map(card).join('') : '<div class="empty">Nothing waiting to hand over</div>';
+    var rv = DATA.reservations || [];
+    if (!rv.length) { $('resv').className = 'resv hidden'; return; }
+    var kg = 0, h = '';
+    for (var j = 0; j < rv.length; j++) {
+      var r = rv[j];
+      kg += Number(r.kg || 0);
+      h += '<div class="r"><b>' + esc(r.name) + '</b>' + (r.flat ? ' · ' + esc(r.flat) : '') + ' · <i>' + esc(qty(r.kg, 'kg')) + '</i> · ' +
+        (r.fulfilment === 'Delivery' ? '🛵' : '🚶') + ' · ' + (r.paidOnline ? '✓ paid ' + rs(r.paid) : 'collect on delivery') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div>';
+    }
+    $('resv').innerHTML = '<h3>🐓 Chicken reservations · Sunday ' + esc(DATA.sunday.slice(8)) + ' · ' + rv.length + ' · ' + (Math.round(kg * 10) / 10) + ' kg</h3>' + h;
+    $('resv').className = 'resv';
+  }
+
+  // ---------- buttons on the cards ----------
+  document.body.addEventListener('click', function (e) {
+    var b = e.target;
+    while (b && b !== document.body && !(b.getAttribute && b.getAttribute('data-do'))) b = b.parentNode;
+    if (!b || b === document.body) return;
+    unlockSound();
+    var id = b.getAttribute('data-id'), step = b.getAttribute('data-do'), pay = b.getAttribute('data-pay') || '';
+    var o = null;
+    for (var i = 0; i < DATA.orders.length; i++) if (DATA.orders[i].id === id) o = DATA.orders[i];
+    if (!o) return;
+    if (step === 'pack') return act(o, 'pack', '');
+    var txt = 'Hand over ' + o.name + '\'s order' + (pay === 'Cash' || pay === 'PhonePe' ? ', paid ' + rs(o.total) + ' by ' + pay + '?' : o.payment === 'Pending' ? ', not paid yet?' : '?');
+    ask(txt, function () { act(o, 'complete', pay); });
+  });
+  function act(o, step, pay) {
+    if (SEEN) SEEN[o.id] = true;   // handled: no longer "new"
+    $('status').textContent = 'Saving…';
+    call({ action: 'boardAct', pin: PIN, name: 'Order board', orderId: o.id, step: step, payment: pay }, function (r) {
+      if (!r.ok && !r.net) { $('status').textContent = r.error || ''; VER = ''; poll(); return; }
+      got(r);
+    });
+  }
+
+  // ---------- sound + alert ----------
+  var AC = null;
+  function unlockSound() {   // browsers only allow sound after a tap; the PIN pad and buttons count
+    try { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.resume) AC.resume(); } catch (e) { AC = null; }
+  }
+  function chime() {
+    if (window.SFApp && SFApp.chime) { try { SFApp.chime(); return; } catch (e) { /* fall back to the page sound */ } }
+    if (!AC) unlockSound();
+    if (!AC) return;
+    var t0 = AC.currentTime, notes = [880, 1175, 1568];
+    for (var i = 0; i < notes.length; i++) {
+      var o = AC.createOscillator(), g = AC.createGain(), t = t0 + i * 0.18;
+      o.frequency.value = notes[i]; o.type = 'sine'; o.connect(g); g.connect(AC.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.start(t); o.stop(t + 0.4);
+    }
+  }
+  function startAlarm(list) {
+    $('alertTxt').textContent = list.length === 1 ? 'New order from ' + list[0].name + (list[0].flat ? ', Flat ' + list[0].flat : '') : list.length + ' new orders!';
+    $('alert').className = 'alert';
+    if (window.SFApp && SFApp.wake) { try { SFApp.wake(); } catch (e) { /* not in the app */ } }
+    chime();
+    if (!ALARM) ALARM = setInterval(chime, CHIME_MS);
+  }
+  function stopAlarm() {
+    $('alert').className = 'alert hidden';
+    if (ALARM) { clearInterval(ALARM); ALARM = null; }
+  }
+  $('alert').onclick = function () { unlockSound(); stopAlarm(); };
+
+  // ---------- clock + connection ----------
+  function clock() {
+    var d = new Date();
+    $('clock').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
+    if (PIN && lastOk && Date.now() - lastOk > 40000) $('dot').className = 'dot bad';
+  }
+  clock();
+  setInterval(clock, 5000);
+  setInterval(poll, POLL_MS);
+  if (PIN) { $('pinCover').className = 'cover hidden'; poll(); } else showPin('');
+  window.SFBoard = { poll: poll };   // the app can ask for a refresh (e.g. when the screen turns on)
+})();
+</script>
+</body>
+</html>
