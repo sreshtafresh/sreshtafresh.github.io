@@ -150,17 +150,22 @@
     <div class="tabs" id="tabs">
       <button data-page="0" class="on">To pack <span id="nPack">0</span></button>
       <button data-page="1">Packed · to hand over <span id="nDone">0</span></button>
+      <button data-page="2">Upcoming <span id="nUp">0</span></button>
     </div>
     <div class="pager" id="pager">
       <div class="track" id="track">
         <div class="page"><div class="list" id="packList"></div></div>
         <div class="page"><div class="list" id="doneList"></div></div>
+        <div class="page"><div class="list" id="upList"></div></div>
       </div>
     </div>
     <div class="resv hidden" id="resv"></div>
   </div>
 
-  <!-- the day-before delivery reminder -->🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
+  <!-- the day-before delivery reminder -->
+  <div class="cover dim hidden" id="remCover"><div class="ask rem"><div class="remt" id="remTitle"></div><p id="remTxt"></p><div class="acts"><button class="b-alt" id="remOk">Got it</button><button class="b-done" id="remSee">See list</button></div></div></div>
+
+  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
 
   <div class="cover" id="pinCover">
     <div class="pinbox">
