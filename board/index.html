@@ -102,6 +102,15 @@
   .qrbtn { margin-left: 16px; background: #f8b226; color: #0b2f1d; border: 0; border-radius: 18px; padding: 7px 14px; font-size: 15px; font-weight: 800; }
   .qrbox { background: #fff; color: #10251a; border-radius: 18px; padding: 16px 26px 18px; text-align: center; }
   .qrbox h2 { margin: 0; font-size: 24px; }
+  .qrbox h2 span { color: #015c30; font-size: 30px; margin-left: 6px; }
+  .amtbox { background: #10301f; border-radius: 18px; padding: 16px 20px 18px; text-align: center; }
+  .amtbox h2 { margin: 0 0 4px; font-size: 20px; color: rgba(255,255,255,.8); }
+  .amt { font-size: 40px; font-weight: 900; color: #f8b226; margin-bottom: 6px; }
+  .amtbox .pad button { height: 54px; }
+  .amtacts { display: -webkit-flex; display: flex; margin-top: 8px; }
+  .amtacts button { -webkit-flex: 1; flex: 1; border: 0; border-radius: 10px; padding: 13px 6px; font-size: 17px; font-weight: 800; margin-left: 8px; }
+  .amtacts button:first-child { margin-left: 0; }
+  .b-qr { background: #fff3d6; color: #6b4a00; }
   .qrsub { color: #55635a; font-weight: 700; margin: 2px 0 10px; }
   .qr { width: 300px; height: 300px; margin: 0 auto; }
   .qr img, .qr canvas { display: block; margin: 0 auto; }
@@ -153,12 +162,21 @@
   <!-- shop UPI QR for customers paying at the counter (amount typed in their UPI app) -->
   <div class="cover dim hidden" id="qrCover">
     <div class="qrbox">
-      <h2>Scan to pay</h2>
+      <h2>Scan to pay <span id="qrAmt"></span></h2>
       <div class="qrsub" id="qrName">Sreshta Fresh</div>
       <div class="qr" id="qrImg"></div>
       <div class="qrid" id="qrId"></div>
       <div class="qrhint">PhonePe · Google Pay · Paytm · any UPI app</div>
       <button class="b-done" id="qrClose">Done</button>
+    </div>
+  </div>
+  <!-- amount pad before the QR -->
+  <div class="cover dim hidden" id="amtCover">
+    <div class="amtbox">
+      <h2>How much?</h2>
+      <div class="amt" id="amtShow">₹0</div>
+      <div class="pad" id="amtPad"></div>
+      <div class="amtacts"><button class="b-alt" id="amtCancel">Cancel</button><button class="b-done" id="amtGo">Show QR</button></div>
     </div>
   </div>
   <div class="cover dim hidden" id="askCover"><div class="ask"><p id="askTxt"></p><div class="acts"><button class="b-alt" id="askNo">No</button><button class="b-done" id="askYes">Yes</button></div></div></div>
@@ -310,6 +328,7 @@
     else h += '<button class="b-done" data-do="complete" data-pay="Cash" data-id="' + esc(o.id) + '">Paid · Cash</button>' +
       '<button class="b-done" data-do="complete" data-pay="PhonePe" data-id="' + esc(o.id) + '">Paid · PhonePe</button>' +
       '<button class="b-alt" data-do="complete" data-pay="Pending" data-id="' + esc(o.id) + '">Not paid yet</button>';
+    if (!paid) h += '<button class="b-qr" data-do="qr" data-id="' + esc(o.id) + '">▦ QR ' + rs(o.total) + '</button>';   // scan-to-pay for this order
     return h + '</div></div>';
   }
   function render() {
@@ -343,6 +362,7 @@
     var o = null;
     for (var i = 0; i < DATA.orders.length; i++) if (DATA.orders[i].id === id) o = DATA.orders[i];
     if (!o) return;
+    if (step === 'qr') return qrFor(o.total);
     if (step === 'pack') return act(o, 'pack', '');
     var txt = 'Hand over ' + o.name + '\'s order' + (pay === 'Cash' || pay === 'PhonePe' ? ', paid ' + rs(o.total) + ' by ' + pay + '?' : o.payment === 'Pending' ? ', not paid yet?' : '?');
     ask(txt, function () { act(o, 'complete', pay); });
@@ -373,32 +393,61 @@
       o.start(t); o.stop(t + 0.4);
     }
   }
-  // ---------- pay QR: the shop's UPI ID (Settings → UPI_ID, read from the public shop data) ----------
-  var UPI = null, QR_DONE = '';
-  function showQr(upi, name) {
-    $('qrName').textContent = name;
-    $('qrId').textContent = upi ? 'UPI ID: ' + upi : 'No UPI ID set (Settings → UPI_ID in the Sheet)';
-    var link = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(name) + '&cu=INR';
-    if (upi && QR_DONE !== link && window.QRCode) {
-      $('qrImg').innerHTML = '';
-      new QRCode($('qrImg'), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
-      QR_DONE = link;
-    } else if (!window.QRCode) $('qrImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
-    $('qrCover').className = 'cover dim';
-  }
-  $('qrBtn').onclick = function () {
-    var cfg = window.SF_CONFIG || {}, name = (DATA && DATA.shop) || cfg.SHOP_NAME || 'Sreshta Fresh';
-    if (UPI !== null) return showQr(UPI, name);
+  // ---------- pay QR: the shop's UPI ID (Settings → UPI_ID, read from the public shop data), with the amount ----------
+  var UPI = null, SHOPNAME = '', QR_DONE = '';
+  function qrFor(amount) {   // look up the UPI ID once, then show the QR for this amount
+    var cfg = window.SF_CONFIG || {};
+    if (UPI !== null) return showQr(amount);
     var x = new XMLHttpRequest();
     x.open('GET', API + '?api=catalog&t=' + Date.now(), true);
     x.timeout = 30000;
     x.onload = function () {
       var r = null; try { r = JSON.parse(x.responseText); } catch (e) { /* use the fallback */ }
       UPI = (r && r.ok && r.data.shop.upi) || cfg.UPI_ID || '';
-      showQr(UPI, (r && r.ok && r.data.shop.name) || name);
+      SHOPNAME = (r && r.ok && r.data.shop.name) || '';
+      showQr(amount);
     };
-    x.onerror = x.ontimeout = function () { showQr(cfg.UPI_ID || '', name); };
+    x.onerror = x.ontimeout = function () { UPI = cfg.UPI_ID || ''; showQr(amount); };
     x.send();
+  }
+  function showQr(amount) {
+    var name = SHOPNAME || (DATA && DATA.shop) || (window.SF_CONFIG || {}).SHOP_NAME || 'Sreshta Fresh';
+    $('qrName').textContent = name;
+    $('qrAmt').textContent = rs(amount);
+    $('qrId').textContent = UPI ? 'UPI ID: ' + UPI : 'No UPI ID set (Settings → UPI_ID in the Sheet)';
+    var link = 'upi://pay?pa=' + encodeURIComponent(UPI) + '&pn=' + encodeURIComponent(name) +
+      '&am=' + Number(amount).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(name);
+    if (!window.QRCode) $('qrImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
+    else if (UPI && QR_DONE !== link) {
+      $('qrImg').innerHTML = '';
+      new QRCode($('qrImg'), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+      QR_DONE = link;
+    }
+    $('qrCover').className = 'cover dim';
+  }
+  // the amount pad
+  var AMT = '';
+  (function buildAmtPad() {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'], h = '';
+    for (var i = 0; i < keys.length; i++) h += '<button data-k="' + keys[i] + '">' + (keys[i] === 'del' ? '⌫' : keys[i]) + '</button>';
+    $('amtPad').innerHTML = h;
+  })();
+  function drawAmt() { $('amtShow').textContent = '₹' + (AMT || '0'); }
+  $('amtPad').onclick = function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-k');
+    if (!k) return;
+    if (k === 'del') AMT = AMT.slice(0, -1);
+    else if (k === '.') { if (AMT.indexOf('.') < 0) AMT = (AMT || '0') + '.'; }
+    else if (!/\.\d\d$/.test(AMT) && AMT.replace('.', '').length < 7) AMT = (AMT === '0' ? '' : AMT) + k;   // up to 2 decimals
+    drawAmt();
+  };
+  $('qrBtn').onclick = function () { AMT = ''; drawAmt(); $('amtCover').className = 'cover dim'; };
+  $('amtCancel').onclick = function () { $('amtCover').className = 'cover dim hidden'; };
+  $('amtGo').onclick = function () {
+    var a = Number(AMT);
+    if (!(a > 0) || a > 100000) { $('amtShow').textContent = 'Enter the amount'; return; }
+    $('amtCover').className = 'cover dim hidden';
+    qrFor(Math.round(a * 100) / 100);
   };
   $('qrClose').onclick = function () { $('qrCover').className = 'cover dim hidden'; };
   $('qrCover').onclick = function (e) { if (e.target === this) this.className = 'cover dim hidden'; };
