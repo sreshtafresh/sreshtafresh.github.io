@@ -41,9 +41,9 @@
   .tabs button span { display: inline-block; min-width: 26px; padding: 1px 8px; margin-left: 6px; border-radius: 12px; background: rgba(255,255,255,.2); color: #fff; letter-spacing: 0; }
   .tabs button.on span { background: #f8b226; color: #0b2f1d; }
   .pager { -webkit-flex: 1; flex: 1; position: relative; overflow: hidden; min-height: 0; }
-  .track { position: absolute; top: 0; bottom: 0; left: 0; width: 200%; display: -webkit-flex; display: flex;
+  .track { position: absolute; top: 0; bottom: 0; left: 0; width: 300%; display: -webkit-flex; display: flex;
     -webkit-transition: -webkit-transform .3s ease; transition: transform .3s ease; }
-  .page { width: 50%; height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .page { width: 33.3333%; height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   .list { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px; }
   .empty { color: rgba(255,255,255,.45); text-align: center; padding: 30px 10px; font-size: 17px; }
 
@@ -99,6 +99,17 @@
   .pad button { width: 72px; height: 60px; margin: 6px; border-radius: 14px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 24px; font-weight: 700; }
   .pad .go { background: #f8b226; color: #0b2f1d; }
   .err { color: #ffb4a8; font-weight: 700; min-height: 22px; margin-top: 8px; }
+  /* Upcoming: deliveries grouped by day */
+  .day { color: #f8b226; font-weight: 800; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; margin: 14px 2px 6px; }
+  .day:first-child { margin-top: 2px; }
+  .up { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: rgba(255,255,255,.09); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  .up-ic { font-size: 26px; margin-right: 12px; }
+  .up-b { -webkit-flex: 1; flex: 1; min-width: 0; }
+  .up-n { font-size: 18px; font-weight: 800; }
+  .up-m { font-size: 14px; color: rgba(255,255,255,.72); margin-top: 2px; }
+  .up-q { font-size: 20px; font-weight: 900; color: #f8b226; margin-left: 12px; white-space: nowrap; }
+  .up-w { color: #ffb4a8; font-weight: 700; }
+  .rem .remt { font-size: 22px; font-weight: 900; color: #015c30; margin-bottom: 6px; }
   .qrbtn { margin-left: 16px; background: #f8b226; color: #0b2f1d; border: 0; border-radius: 18px; padding: 7px 14px; font-size: 15px; font-weight: 800; }
   .qrbox { background: #fff; color: #10251a; border-radius: 18px; padding: 16px 26px 18px; text-align: center; }
   .qrbox h2 { margin: 0; font-size: 24px; }
@@ -149,7 +160,7 @@
     <div class="resv hidden" id="resv"></div>
   </div>
 
-  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
+  <!-- the day-before delivery reminder -->🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
 
   <div class="cover" id="pinCover">
     <div class="pinbox">
@@ -297,7 +308,79 @@
     applyPending();   // taps still on their way to the shop stay applied
     checkNew();
     render();
+    checkReminder();
   }
+
+  // ---------- Upcoming: chicken reservations + weekly-plan deliveries, by day ----------
+  var DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function ymdDate(ymd) { var p = ymd.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function addDays(ymd, n) { var d = ymdDate(ymd); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dayName(ymd) { var d = ymdDate(ymd); return DAYN[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONN[d.getUTCMonth()]; }
+  function dayLabel(ymd) {
+    var t = DATA.today;
+    return (ymd === t ? 'Today · ' : ymd === addDays(t, 1) ? 'Tomorrow · ' : ymd < t ? 'Overdue · ' : '') + dayName(ymd);
+  }
+  /** Everything still to deliver, as one list sorted by day. */
+  function upcomingItems() {
+    var u = (DATA && DATA.upcoming) || { reservations: [], plans: [] }, out = [], i;
+    for (i = 0; i < u.reservations.length; i++) out.push({ kind: 'chicken', date: u.reservations[i].sunday, r: u.reservations[i] });
+    for (i = 0; i < u.plans.length; i++) out.push({ kind: 'plan', date: u.plans[i].date, r: u.plans[i] });
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.r.name < b.r.name ? -1 : 1); });
+    return out;
+  }
+  function upRow(it) {
+    var r = it.r, how = r.fulfilment === 'Delivery' ? '🛵 deliver' : '🚶 pickup';
+    if (it.kind === 'chicken') {
+      return '<div class="up"><div class="up-ic">🐓</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
+        '<div class="up-m">Chicken reservation · ' + how + ' · ' + (r.paidOnline ? '✓ paid ' + rs(r.paid) : 'collect on delivery') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></div>' +
+        '<div class="up-q">' + esc(qty(r.kg, 'kg')) + '</div></div>';
+    }
+    var egg = r.kind === 'eggs';
+    return '<div class="up"><div class="up-ic">' + (egg ? '🥚' : '🐓') + '</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
+      '<div class="up-m">Weekly plan · week ' + r.week + ' of ' + r.weeks + ' · ' + how + ' · prepaid' +
+      (r.waiting ? ' · <span class="up-w">⚠️ waiting for stock</span>' : '') + '</div></div>' +
+      '<div class="up-q">' + (egg ? r.qty + ' eggs' : esc(qty(r.qty, 'kg'))) + '</div></div>';
+  }
+  function renderUpcoming() {
+    var items = upcomingItems(), h = '', last = '';
+    $('nUp').textContent = items.length;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].date !== last) { last = items[i].date; h += '<div class="day">' + esc(dayLabel(last)) + '</div>'; }
+      h += upRow(items[i]);
+    }
+    $('upList').innerHTML = h || '<div class="empty">No reservations or plan deliveries coming up</div>';
+  }
+
+  // ---------- reminder: the day before deliveries, from REMIND_HOUR (deliveries are assumed to be in the morning) ----------
+  var REMIND_HOUR = 9;
+  function checkReminder() {
+    if (!DATA || !DATA.today || $('remCover').className.indexOf('hidden') < 0) return;
+    var hour = Number(String(DATA.time || '0').split(':')[0]);
+    if (hour < REMIND_HOUR) return;
+    var tomorrow = addDays(DATA.today, 1), key = 'sfb_rem_' + tomorrow;
+    try { if (localStorage.getItem(key)) return; } catch (e) { /* no storage: remind each time the board opens */ }
+    var items = upcomingItems(), chick = 0, kg = 0, plans = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].date !== tomorrow) continue;
+      if (items[i].kind === 'chicken') { chick++; kg += Number(items[i].r.kg || 0); } else plans++;
+    }
+    if (!chick && !plans) return;
+    var parts = [];
+    if (chick) parts.push(chick + ' chicken reservation' + (chick === 1 ? '' : 's') + ' (' + (Math.round(kg * 10) / 10) + ' kg)');
+    if (plans) parts.push(plans + ' weekly-plan deliver' + (plans === 1 ? 'y' : 'ies'));
+    $('remTitle').textContent = '📅 Tomorrow · ' + dayName(tomorrow);
+    $('remTxt').textContent = parts.join(' · ') + ' to deliver. Get them ready.';
+    $('remCover').className = 'cover dim';
+    $('remCover').setAttribute('data-key', key);
+    chime();
+  }
+  function remDone(see) {
+    try { localStorage.setItem($('remCover').getAttribute('data-key'), '1'); } catch (e) { /* ignore */ }
+    $('remCover').className = 'cover dim hidden';
+    if (see) goPage(2);
+  }
+  $('remOk').onclick = function () { remDone(false); };
+  $('remSee').onclick = function () { remDone(true); };
 
   // ---------- instant taps: the card moves at once; the shop confirms in the background ----------
   var PENDING = {}, noteUntil = 0;   // order id → 'pack' | 'complete', until the shop has answered
@@ -356,6 +439,7 @@
     $('nDone').textContent = done.length;
     $('packList').innerHTML = pack.length ? pack.map(card).join('') : '<div class="empty">No new orders 🌿</div>';
     $('doneList').innerHTML = done.length ? done.map(card).join('') : '<div class="empty">Nothing waiting to hand over</div>';
+    renderUpcoming();
     var rv = DATA.reservations || [];
     if (!rv.length) { $('resv').className = 'resv hidden'; return; }
     var kg = 0, h = '';
@@ -491,7 +575,7 @@
   var PAGE = 0;
   function goPage(n) {
     PAGE = n;
-    var t = 'translateX(' + (-50 * n) + '%)', tr = $('track');
+    var t = 'translateX(' + (-100 / 3 * n) + '%)', tr = $('track');
     tr.style.webkitTransform = t; tr.style.transform = t;
     var tabs = $('tabs').getElementsByTagName('button');
     for (var i = 0; i < tabs.length; i++) tabs[i].className = i === n ? 'on' : '';
@@ -508,7 +592,7 @@
       if (x0 === null) return;
       var dx = x - x0, dy = y - y0;
       x0 = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goPage(dx < 0 ? Math.min(1, PAGE + 1) : Math.max(0, PAGE - 1));
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goPage(dx < 0 ? Math.min(2, PAGE + 1) : Math.max(0, PAGE - 1));
     }
     pager.addEventListener('touchstart', function (e) { start(e.touches[0].clientX, e.touches[0].clientY); }, false);
     pager.addEventListener('touchend', function (e) { var t = e.changedTouches[0]; end(t.clientX, t.clientY); }, false);
