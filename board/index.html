@@ -30,14 +30,21 @@
   .dot.ok { background: #2ecc71; } .dot.bad { background: #e74c3c; }
   .gear { margin-left: 14px; background: none; border: 0; color: rgba(255,255,255,.55); font-size: 20px; padding: 6px; }
 
-  /* columns: to pack | packed (to hand over) */
+  /* two pages side by side in a track twice the screen's width; the track slides to show one */
   .main { position: absolute; top: 55px; left: 0; right: 0; bottom: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  .cols { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
-  .col { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  .col + .col { border-left: 2px solid rgba(255,255,255,.08); }
-  .col h2 { margin: 0; padding: 10px 14px 8px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #f8b226; }
-  .col h2 span { display: inline-block; min-width: 26px; padding: 1px 8px; margin-left: 6px; border-radius: 12px; background: #f8b226; color: #0b2f1d; text-align: center; letter-spacing: 0; }
-  .list { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 10px 10px; }
+  .tabs { display: -webkit-flex; display: flex; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .tabs button {
+    -webkit-flex: 1; flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 8px 9px;
+    color: rgba(255,255,255,.55); font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .tabs button.on { color: #f8b226; border-bottom-color: #f8b226; }
+  .tabs button span { display: inline-block; min-width: 26px; padding: 1px 8px; margin-left: 6px; border-radius: 12px; background: rgba(255,255,255,.2); color: #fff; letter-spacing: 0; }
+  .tabs button.on span { background: #f8b226; color: #0b2f1d; }
+  .pager { -webkit-flex: 1; flex: 1; position: relative; overflow: hidden; min-height: 0; }
+  .track { position: absolute; top: 0; bottom: 0; left: 0; width: 200%; display: -webkit-flex; display: flex;
+    -webkit-transition: -webkit-transform .3s ease; transition: transform .3s ease; }
+  .page { width: 50%; height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .list { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px; }
   .empty { color: rgba(255,255,255,.45); text-align: center; padding: 30px 10px; font-size: 17px; }
 
   /* order card */
@@ -92,6 +99,15 @@
   .pad button { width: 72px; height: 60px; margin: 6px; border-radius: 14px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 24px; font-weight: 700; }
   .pad .go { background: #f8b226; color: #0b2f1d; }
   .err { color: #ffb4a8; font-weight: 700; min-height: 22px; margin-top: 8px; }
+  .qrbtn { margin-left: 16px; background: #f8b226; color: #0b2f1d; border: 0; border-radius: 18px; padding: 7px 14px; font-size: 15px; font-weight: 800; }
+  .qrbox { background: #fff; color: #10251a; border-radius: 18px; padding: 16px 26px 18px; text-align: center; }
+  .qrbox h2 { margin: 0; font-size: 24px; }
+  .qrsub { color: #55635a; font-weight: 700; margin: 2px 0 10px; }
+  .qr { width: 300px; height: 300px; margin: 0 auto; }
+  .qr img, .qr canvas { display: block; margin: 0 auto; }
+  .qrid { font-size: 18px; font-weight: 800; margin-top: 10px; }
+  .qrhint { color: #55635a; font-size: 14px; margin: 2px 0 12px; }
+  .qrbox button { border: 0; border-radius: 10px; padding: 12px 40px; font-size: 17px; font-weight: 800; }
   .ask { background: #fff; color: #10251a; border-radius: 16px; padding: 20px; width: 420px; max-width: 92%; text-align: center; }
   .ask p { font-size: 19px; font-weight: 700; margin: 0 0 16px; }
   .ask .acts button { padding: 16px 6px; }
@@ -104,13 +120,21 @@
     <span id="status" style="font-size:13px;color:rgba(255,255,255,.6)"></span>
     <span class="dot" id="dot"></span>
     <span class="clock" id="clock"></span>
+    <button class="qrbtn" id="qrBtn">▦ Pay QR</button>
     <button class="gear" id="gear" aria-label="Sign out">⚙</button>
   </div>
 
   <div class="main">
-    <div class="cols">
-      <div class="col"><h2>To pack <span id="nPack">0</span></h2><div class="list" id="packList"></div></div>
-      <div class="col"><h2>Packed · to hand over <span id="nDone">0</span></h2><div class="list" id="doneList"></div></div>
+    <!-- two full-width pages, swiped left / right (or tap a tab) -->
+    <div class="tabs" id="tabs">
+      <button data-page="0" class="on">To pack <span id="nPack">0</span></button>
+      <button data-page="1">Packed · to hand over <span id="nDone">0</span></button>
+    </div>
+    <div class="pager" id="pager">
+      <div class="track" id="track">
+        <div class="page"><div class="list" id="packList"></div></div>
+        <div class="page"><div class="list" id="doneList"></div></div>
+      </div>
     </div>
     <div class="resv hidden" id="resv"></div>
   </div>
@@ -126,9 +150,21 @@
       <div class="err" id="pinErr"></div>
     </div>
   </div>
+  <!-- shop UPI QR for customers paying at the counter (amount typed in their UPI app) -->
+  <div class="cover dim hidden" id="qrCover">
+    <div class="qrbox">
+      <h2>Scan to pay</h2>
+      <div class="qrsub" id="qrName">Sreshta Fresh</div>
+      <div class="qr" id="qrImg"></div>
+      <div class="qrid" id="qrId"></div>
+      <div class="qrhint">PhonePe · Google Pay · Paytm · any UPI app</div>
+      <button class="b-done" id="qrClose">Done</button>
+    </div>
+  </div>
   <div class="cover dim hidden" id="askCover"><div class="ask"><p id="askTxt"></p><div class="acts"><button class="b-alt" id="askNo">No</button><button class="b-done" id="askYes">Yes</button></div></div></div>
 
 <script src="../config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -337,7 +373,67 @@
       o.start(t); o.stop(t + 0.4);
     }
   }
+  // ---------- pay QR: the shop's UPI ID (Settings → UPI_ID, read from the public shop data) ----------
+  var UPI = null, QR_DONE = '';
+  function showQr(upi, name) {
+    $('qrName').textContent = name;
+    $('qrId').textContent = upi ? 'UPI ID: ' + upi : 'No UPI ID set (Settings → UPI_ID in the Sheet)';
+    var link = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(name) + '&cu=INR';
+    if (upi && QR_DONE !== link && window.QRCode) {
+      $('qrImg').innerHTML = '';
+      new QRCode($('qrImg'), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+      QR_DONE = link;
+    } else if (!window.QRCode) $('qrImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
+    $('qrCover').className = 'cover dim';
+  }
+  $('qrBtn').onclick = function () {
+    var cfg = window.SF_CONFIG || {}, name = (DATA && DATA.shop) || cfg.SHOP_NAME || 'Sreshta Fresh';
+    if (UPI !== null) return showQr(UPI, name);
+    var x = new XMLHttpRequest();
+    x.open('GET', API + '?api=catalog&t=' + Date.now(), true);
+    x.timeout = 30000;
+    x.onload = function () {
+      var r = null; try { r = JSON.parse(x.responseText); } catch (e) { /* use the fallback */ }
+      UPI = (r && r.ok && r.data.shop.upi) || cfg.UPI_ID || '';
+      showQr(UPI, (r && r.ok && r.data.shop.name) || name);
+    };
+    x.onerror = x.ontimeout = function () { showQr(cfg.UPI_ID || '', name); };
+    x.send();
+  };
+  $('qrClose').onclick = function () { $('qrCover').className = 'cover dim hidden'; };
+  $('qrCover').onclick = function (e) { if (e.target === this) this.className = 'cover dim hidden'; };
+
+  // ---------- pages: swipe left / right, or tap a tab ----------
+  var PAGE = 0;
+  function goPage(n) {
+    PAGE = n;
+    var t = 'translateX(' + (-50 * n) + '%)', tr = $('track');
+    tr.style.webkitTransform = t; tr.style.transform = t;
+    var tabs = $('tabs').getElementsByTagName('button');
+    for (var i = 0; i < tabs.length; i++) tabs[i].className = i === n ? 'on' : '';
+  }
+  $('tabs').onclick = function (e) {
+    var b = e.target;
+    while (b && b !== this && !(b.getAttribute && b.getAttribute('data-page'))) b = b.parentNode;
+    if (b && b !== this) goPage(Number(b.getAttribute('data-page')));
+  };
+  (function swipe() {
+    var x0 = null, y0 = 0, pager = $('pager');
+    function start(x, y) { x0 = x; y0 = y; }
+    function end(x, y) {
+      if (x0 === null) return;
+      var dx = x - x0, dy = y - y0;
+      x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goPage(dx < 0 ? Math.min(1, PAGE + 1) : Math.max(0, PAGE - 1));
+    }
+    pager.addEventListener('touchstart', function (e) { start(e.touches[0].clientX, e.touches[0].clientY); }, false);
+    pager.addEventListener('touchend', function (e) { var t = e.changedTouches[0]; end(t.clientX, t.clientY); }, false);
+    pager.addEventListener('mousedown', function (e) { start(e.clientX, e.clientY); }, false);   // a mouse works too (testing on a PC)
+    pager.addEventListener('mouseup', function (e) { end(e.clientX, e.clientY); }, false);
+  })();
+
   function startAlarm(list) {
+    goPage(0);   // show the new order
     $('alertTxt').textContent = list.length === 1 ? 'New order from ' + list[0].name + (list[0].flat ? ', Flat ' + list[0].flat : '') : list.length + ' new orders!';
     $('alert').className = 'alert';
     if (window.SFApp && SFApp.wake) { try { SFApp.wake(); } catch (e) { /* not in the app */ } }
