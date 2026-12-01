@@ -1008,11 +1008,17 @@ main.app-main { max-width: none; padding: 0; }
 .payinfo { display: flex; gap: 10px; align-items: center; background: var(--gold-l); border-radius: 6px; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #6b4a00; margin-bottom: 14px; }
 
 label { display: block; font-size: 13.5px; font-weight: 700; color: var(--muted); margin: 0 0 6px 1px; }
-input, textarea {
+input, textarea, .field select {
   width: 100%; font: 500 16px "Montserrat", sans-serif; padding: 12px 13px; border: 2px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink);
 }
-input:focus, textarea:focus { outline: none; border-color: var(--ink); }
+input:focus, textarea:focus, .field select:focus { outline: none; border-color: var(--ink); }
 .field { margin-bottom: 12px; }
+.area-list { margin-top: 4px; max-height: 220px; overflow-y: auto; border: 2px solid var(--ink); border-radius: 4px; background: #fff; -webkit-overflow-scrolling: touch; }
+.area-list[hidden] { display: none; }
+.area-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); padding: 11px 13px; font-weight: 600; font-size: 15px; }
+.area-list button:last-child { border-bottom: 0; }
+.area-list button:hover, .area-list button:focus { background: #f3f1ea; outline: none; }
+.area-none { padding: 11px 13px; font-size: 14px; color: var(--muted); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .inline { display: flex; gap: 8px; }
 .inline input { flex: 1; min-width: 0; }

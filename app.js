@@ -1336,9 +1336,94 @@
       '<div class="hint" id="' + p + '-hint"></div></div>' +
       '<div class="field"><label for="' + p + '-name">Name</label><input id="' + p + '-name" autocomplete="name" value="' + esc(ME.name || '') + '"></div>' +
       '<div class="row2"><div class="field"><label for="' + p + '-flat">Flat no.</label><input id="' + p + '-flat" value="' + esc(ME.flat || '') + '"></div>' +
-      '<div class="field"><label for="' + p + '-apt">Apartment / block</label><input id="' + p + '-apt" value="' + esc(ME.apartment || '') + '"></div></div>';
+      '<div class="field"><label for="' + p + '-apt">Apartment / block</label><input id="' + p + '-apt" value="' + esc(splitApt(ME.apartment).apt) + '"></div></div>' +
+      areaField(p);
+  }
+  // Area: the customer searches and picks their locality (they can't type their own), so the stock point whose
+  // Serves list (Stock Points tab) has it gets the order. Saved with the apartment as "Apartment · Area".
+  var AREA_SEP = ' · ';
+  var VIZAG_AREAS = ['Aganampudi', 'Akkayyapalem', 'Akkireddypalem', 'Allipuram', 'Anandapuram', 'Arilova', 'Asilmetta',
+    'Balayya Sastri Layout', 'Beach Road', 'Bheemunipatnam', 'Boyapalem', 'Car Shed Junction', 'Chinagadili', 'Chinamushidiwada',
+    'Chinna Waltair', 'Daba Gardens', 'Dondaparthy', 'Duvvada', 'Dwaraka Nagar', 'Gajuwaka', 'Gnanapuram',
+    'Gopalapatnam', 'Hanumanthawaka', 'Isukathota', 'Jagadamba Junction', 'Kancharapalem', 'Kapuluppada', 'Kirlampudi Layout',
+    'Kommadi', 'Kurmannapalem', 'Lawsons Bay Colony', 'Madhavadhara', 'Madhurawada', 'Maharanipeta', 'Malkapuram', 'Marikavalasa',
+    'Marripalem', 'Midhilapuri VUDA Colony', 'Murali Nagar', 'MVP Colony', 'NAD Junction', 'Narava', 'Old Town', 'Paradesipalem',
+    'Pedagantyada', 'Pedawaltair', 'Pendurthi', 'PM Palem', 'Railway New Colony', 'Ram Nagar', 'Resapuvanipalem', 'Rushikonda',
+    'Sagar Nagar', 'Seethammadhara', 'Seethammapeta', 'Sheela Nagar', 'Shivaji Palem', 'Simhachalam', 'Siripuram', 'Sriharipuram',
+    'Steel Plant / Ukkunagaram', 'Sujatha Nagar', 'Tagarapuvalasa', 'Thatichetlapalem', 'Venkojipalem', 'Vepagunta',
+    'Visalakshi Nagar', 'Waltair Uplands', 'Yendada'];
+  // Built-in localities plus anything the admin typed in a Serves list (e.g. an apartment name), without repeats.
+  function areaList() {
+    var seen = {}, out = [];
+    VIZAG_AREAS.concat((CAT && CAT.shop && CAT.shop.areas) || []).forEach(function (a) {
+      var k = String(a).toLowerCase();
+      if (a && !seen[k]) { seen[k] = 1; out.push(a); }
+    });
+    return out.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+  }
+  function areaMatch(area) {
+    var k = String(area || '').toLowerCase();
+    return areaList().filter(function (a) { return a.toLowerCase() === k; })[0] || '';
+  }
+  function splitApt(s) {
+    s = String(s || '');
+    var i = s.lastIndexOf(AREA_SEP);
+    if (i >= 0) return { apt: s.slice(0, i), area: s.slice(i + AREA_SEP.length) };
+    var only = areaList().some(function (a) { return a.toLowerCase() === s.toLowerCase(); });   // area picked, apartment left blank
+    return only ? { apt: '', area: s } : { apt: s, area: '' };
+  }
+  function areaField(p) {
+    var cur = areaMatch(splitApt(ME.apartment).area);
+    return '<div class="field area-pick"><label for="' + p + '-area">Area / locality</label>' +
+      '<input id="' + p + '-area" autocomplete="off" placeholder="Search your area, e.g. Madhurawada" value="' + esc(cur) + '"' +
+      ' data-picked="' + esc(cur) + '" role="combobox" aria-expanded="false" aria-controls="' + p + '-areas">' +
+      '<div class="area-list" id="' + p + '-areas" role="listbox" hidden></div></div>';
+  }
+  function setArea(p, area) {
+    var el = $(p + '-area');
+    if (!el) return;
+    var hit = areaMatch(area);
+    el.value = hit; el.setAttribute('data-picked', hit);
+  }
+  function bindArea(p) {
+    var el = $(p + '-area'), box = $(p + '-areas');
+    if (!el || !box) return;
+    var show = function () {
+      var q = el.value.trim().toLowerCase();
+      var all = areaList(), hits = !q ? all : all.filter(function (a) { return a.toLowerCase().indexOf(q) >= 0; })
+        .sort(function (a, b) { return (a.toLowerCase().indexOf(q) === 0 ? 0 : 1) - (b.toLowerCase().indexOf(q) === 0 ? 0 : 1); });
+      box.innerHTML = hits.length ? hits.map(function (a) { return '<button type="button" role="option" data-area="' + esc(a) + '">' + esc(a) + '</button>'; }).join('')
+        : '<div class="area-none">No area found. Try another spelling, or call us.</div>';
+      box.hidden = false; el.setAttribute('aria-expanded', 'true');
+    };
+    var hide = function () { box.hidden = true; el.setAttribute('aria-expanded', 'false'); };
+    el.addEventListener('focus', show);
+    el.addEventListener('input', function () { el.setAttribute('data-picked', ''); show(); });
+    el.addEventListener('blur', function () {
+      setTimeout(function () {
+        hide();
+        // left as typed: keep it only if it is exactly a listed area
+        var hit = areaMatch(el.value.trim());
+        if (hit) { el.value = hit; el.setAttribute('data-picked', hit); }
+      }, 150);
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var first = box.querySelector('button');
+        if (first && !box.hidden) first.click();
+      } else if (e.key === 'Escape') hide();
+    });
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus so the click lands
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-area]');
+      if (!b) return;
+      el.value = b.getAttribute('data-area'); el.setAttribute('data-picked', el.value);
+      hide(); el.blur();
+    });
   }
   function bindCust(p) {
+    bindArea(p);
     var el = $(p + '-phone');
     el.addEventListener('input', function () {
       var ph = phone10(el.value), hint = $(p + '-hint');
@@ -1350,7 +1435,9 @@
         if (r.ok && r.customer) {
           $(p + '-name').value = r.customer.name;
           $(p + '-flat').value = r.customer.flat;
-          $(p + '-apt').value = r.customer.apartment;
+          var sa = splitApt(r.customer.apartment);
+          $(p + '-apt').value = sa.apt;
+          setArea(p, sa.area);
           hint.textContent = '✓ Welcome back, ' + r.customer.name.split(' ')[0] + '!';
           hint.className = 'hint ok';
         } else {
@@ -1363,12 +1450,15 @@
   function readCust(p) {
     var c = {
       phone: phone10($(p + '-phone').value), name: $(p + '-name').value.trim(),
-      flat: $(p + '-flat').value.trim(), apartment: $(p + '-apt').value.trim()
+      flat: $(p + '-flat').value.trim(), apartment: $(p + '-apt').value.replace(/·/g, '-').trim()
     };
+    var ael = $(p + '-area'), area = ael ? areaMatch(ael.getAttribute('data-picked') || ael.value.trim()) : '';
     if (!c.phone) return toast('Please enter your 10-digit phone number.', true), null;
     if (!c.name) return toast('Please enter your name.', true), null;
     if (!c.flat) return toast('Please enter your flat number.', true), null;
-    ME = c;
+    if (ael && !area) { ael.focus(); return toast('Please pick your area from the list.', true), null; }
+    if (area) c.apartment = (c.apartment ? c.apartment + AREA_SEP : '') + area;
+    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment };
     store('sf_me', ME);
     return c;
   }
