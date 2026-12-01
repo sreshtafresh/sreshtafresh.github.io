@@ -356,7 +356,7 @@ fillIcons();
     DATA = r.board;
     VER = DATA.ver || '';
     $('shop').textContent = DATA.shop || 'Sreshta Fresh';
-    $('who').textContent = DATA.user ? '· ' + DATA.user : '';   // Packed / Handed over are credited to this person
+    $('who').textContent = DATA.user ? '· ' + DATA.user + (DATA.point ? ' · ' + DATA.point : '') : '';   // credited to this person; this point's orders
     applyPending();   // taps still on their way to the shop stay applied
     checkNew();
     render();
@@ -466,7 +466,7 @@ fillIcons();
     var paid = o.payment !== 'Pending', h = '';
     h += '<div class="card' + (o.status === 'Packed' ? ' packed' : '') + (SEEN && SEEN[o.id] === 'fresh' ? ' fresh' : '') + '">';
     h += '<div class="row"><div class="who">' + esc(o.name) + (o.flat ? ' · Flat ' + esc(o.flat) : '') + '</div><div class="total">' + rs(o.total) + '</div></div>';
-    h += '<div class="meta">' + (o.apartment ? esc(o.apartment) + ' · ' : '') + esc(o.time || '') + (o.date !== (DATA && DATA.today) ? ' (' + esc(o.date) + ')' : '') + ' · ' + esc(o.phone) + '</div>';
+    h += '<div class="meta">' + (DATA && DATA.point === 'All points' && o.point ? esc(o.point) + ' · ' : '') + (o.apartment ? esc(o.apartment) + ' · ' : '') + esc(o.time || '') + (o.date !== (DATA && DATA.today) ? ' (' + esc(o.date) + ')' : '') + ' · ' + esc(o.phone) + '</div>';
     h += '<div class="items">';
     for (var i = 0; i < o.items.length; i++) h += '<div>' + esc(o.items[i].item) + ' · <b>' + esc(qty(o.items[i].qty, o.items[i].unit)) + '</b></div>';
     h += '</div>';
