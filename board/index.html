@@ -265,7 +265,11 @@ fillIcons();
   function two(n) { return n < 10 ? '0' + n : '' + n; }
 
   // ---------- talking to the shop (XMLHttpRequest: the old browser engine may not have fetch) ----------
+  // This tablet's own id: wrong PINs typed here only lock out this device, not the staff app on other phones.
+  var DEV = '';
+  try { DEV = localStorage.getItem('sf_dev') || ''; if (!DEV) { DEV = 'b' + Math.random().toString(36).slice(2, 12); localStorage.setItem('sf_dev', DEV); } } catch (e) { DEV = ''; }
   function call(body, done) {
+    body.dev = DEV;
     if (!API || /PASTE_/.test(API) || API === 'local') { done({ ok: false, error: 'The shop address isn\'t set (config.js).' }); return; }
     var x = new XMLHttpRequest();
     x.open('POST', API, true);
