@@ -165,7 +165,7 @@
   <!-- the day-before delivery reminder -->
   <div class="cover dim hidden" id="remCover"><div class="ask rem"><div class="remt" id="remTitle"></div><p id="remTxt"></p><div class="acts"><button class="b-alt" id="remOk">Got it</button><button class="b-done" id="remSee">See list</button></div></div></div>
 
-  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small>Tap here to stop the sound</small></div>
+  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small id="alertLeft">Tap here to stop the sound</small></div>
 
   <div class="cover" id="pinCover">
     <div class="pinbox">
@@ -605,6 +605,9 @@
     pager.addEventListener('mouseup', function (e) { end(e.clientX, e.clientY); }, false);
   })();
 
+  // The alarm rings for at most ALARM_SECS; if nobody taps it, it goes quiet and the order just waits under To pack
+  // (its card keeps glowing until it's packed). Another new order meanwhile starts the countdown again.
+  var ALARM_SECS = 30, alarmLeft = 0, ALARM_TICK = null;
   function startAlarm(list) {
     goPage(0);   // show the new order
     $('alertTxt').textContent = list.length === 1 ? 'New order from ' + list[0].name + (list[0].flat ? ', Flat ' + list[0].flat : '') : list.length + ' new orders!';
@@ -612,10 +615,15 @@
     if (window.SFApp && SFApp.wake) { try { SFApp.wake(); } catch (e) { /* not in the app */ } }
     chime();
     if (!ALARM) ALARM = setInterval(chime, CHIME_MS);
+    alarmLeft = ALARM_SECS;
+    alarmCount();
+    if (!ALARM_TICK) ALARM_TICK = setInterval(function () { alarmLeft--; if (alarmLeft <= 0) stopAlarm(); else alarmCount(); }, 1000);
   }
+  function alarmCount() { $('alertLeft').textContent = 'Tap here to stop the sound · stops by itself in ' + alarmLeft + ' s'; }
   function stopAlarm() {
     $('alert').className = 'alert hidden';
     if (ALARM) { clearInterval(ALARM); ALARM = null; }
+    if (ALARM_TICK) { clearInterval(ALARM_TICK); ALARM_TICK = null; }
   }
   $('alert').onclick = function () { unlockSound(); stopAlarm(); };
 
