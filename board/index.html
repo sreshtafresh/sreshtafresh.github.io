@@ -133,17 +133,22 @@
   .ask { background: #fff; color: #10251a; border-radius: 16px; padding: 20px; width: 420px; max-width: 92%; text-align: center; }
   .ask p { font-size: 19px; font-weight: 700; margin: 0 0 16px; }
   .ask .acts button { padding: 16px 6px; }
+  /* outline icons (no emoji): drawn in the text colour at text size */
+  .i { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ii { display: inline-block; }
+  .up-ic .i { width: 26px; height: 26px; }
+  .gear .i { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
   <div class="bar">
-    <div class="brand">🌿 <span id="shop">Sreshta Fresh</span> · <b>Orders</b> <span class="who" id="who"></span></div>
+    <div class="brand"><span class="ii" data-i="leaf"></span> <span id="shop">Sreshta Fresh</span> · <b>Orders</b> <span class="who" id="who"></span></div>
     <div class="sp"></div>
     <span id="status" style="font-size:13px;color:rgba(255,255,255,.6)"></span>
     <span class="dot" id="dot"></span>
     <span class="clock" id="clock"></span>
     <button class="qrbtn" id="qrBtn">▦ Pay QR</button>
-    <button class="gear" id="gear" aria-label="Sign out">⚙</button>
+    <button class="gear" id="gear" aria-label="Sign out"><span class="ii" data-i="gear"></span></button>
   </div>
 
   <div class="main">
@@ -166,11 +171,11 @@
   <!-- the day-before delivery reminder -->
   <div class="cover dim hidden" id="remCover"><div class="ask rem"><div class="remt" id="remTitle"></div><p id="remTxt"></p><div class="acts"><button class="b-alt" id="remOk">Got it</button><button class="b-done" id="remSee">See list</button></div></div></div>
 
-  <div class="alert hidden" id="alert">🔔 <span id="alertTxt">New order!</span><small id="alertLeft">Tap here to stop the sound</small></div>
+  <div class="alert hidden" id="alert"><span class="ii" data-i="bell"></span> <span id="alertTxt">New order!</span><small id="alertLeft">Tap here to stop the sound</small></div>
 
   <div class="cover" id="pinCover">
     <div class="pinbox">
-      <h1>🌿 Order board</h1>
+      <h1><span class="ii" data-i="leaf"></span> Order board</h1>
       <p>Enter the staff PIN</p>
       <div class="dots" id="pinDots"></div>
       <div class="pad" id="pad"></div>
@@ -203,6 +208,42 @@
 <!-- QR as a plain GIF image (no canvas): the Kindle's old browser mis-drew the canvas-based QR -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
+// ---------- icons: simple outline drawings in the text colour (no emoji) ----------
+var ICONS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  box: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6"/>',
+  chicken: '<path d="M6 19c-2.5-2.5-2.8-6.5-.8-9.2C7.2 7 10.5 6.6 13 8c.4-2.6 2.3-4 4.3-3.6 1.4.3 2.2 1.5 2.2 2.6l-2 1c1.8 2.6 1.5 6.4-.9 8.8C14 19.4 9 20 6 19z"/><path d="M9 19v3M13 19.5V22"/><path d="M16.5 6.5h.01"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  truck: '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  walk: '<circle cx="12" cy="4" r="2"/><path d="M12 7v6l-3 8M12 13l3 8M8 11l4-3 4 3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
+  pencil: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  megaphone: '<path d="M3 10v4l13 5V5z"/><path d="M16 9a3 3 0 010 6M7 15l1 5"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c3 0 5 2 5 5"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+  done: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  inbox: '<path d="M12 3v11M8 10l4 4 4-4"/><path d="M3 15v5h18v-5"/>',
+  egg: '<path d="M12 3c-4 0-7 6-7 11a7 7 0 0014 0c0-5-3-11-7-11z"/>',
+  leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',
+  flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 110-6 3 3 0 010 6zM12 14.5a3 3 0 100 6 3 3 0 000-6zM9.5 12a3 3 0 11-6 0 3 3 0 016 0zM14.5 12a3 3 0 106 0 3 3 0 00-6 0z"/>',
+  basket: '<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/>',
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 16l-5-5-11 9"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>'
+};
+function I(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
+/** Static icons in the page: <span data-i="home"></span> */
+function fillIcons() { [].forEach.call(document.querySelectorAll('[data-i]'), function (el) { el.innerHTML = I(el.getAttribute('data-i')); }); }
+fillIcons();
+
 (function () {
   'use strict';
   var API = (window.SF_CONFIG || {}).API_URL || '';
@@ -336,16 +377,16 @@
     return out;
   }
   function upRow(it) {
-    var r = it.r, how = r.fulfilment === 'Delivery' ? '🛵 deliver' : '🚶 pickup';
+    var r = it.r, how = r.fulfilment === 'Delivery' ? '' + I('truck') + ' deliver' : '' + I('walk') + ' pickup';
     if (it.kind === 'chicken') {
-      return '<div class="up"><div class="up-ic">🐓</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
+      return '<div class="up"><div class="up-ic">' + I('chicken') + '</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
         '<div class="up-m">Chicken reservation · ' + how + ' · ' + (r.paidOnline ? '✓ paid ' + rs(r.paid) : 'collect on delivery') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></div>' +
         '<div class="up-q">' + esc(qty(r.kg, 'kg')) + '</div></div>';
     }
     var egg = r.kind === 'eggs';
-    return '<div class="up"><div class="up-ic">' + (egg ? '🥚' : '🐓') + '</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
+    return '<div class="up"><div class="up-ic">' + (egg ? '' + I('egg') + '' : '' + I('chicken') + '') + '</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
       '<div class="up-m">Weekly plan · week ' + r.week + ' of ' + r.weeks + ' · ' + how + ' · prepaid' +
-      (r.waiting ? ' · <span class="up-w">⚠️ waiting for stock</span>' : '') + '</div></div>' +
+      (r.waiting ? ' · <span class="up-w">' + I('alert') + ' waiting for stock</span>' : '') + '</div></div>' +
       '<div class="up-q">' + (egg ? r.qty + ' eggs' : esc(qty(r.qty, 'kg'))) + '</div></div>';
   }
   function renderUpcoming() {
@@ -375,7 +416,7 @@
     var parts = [];
     if (chick) parts.push(chick + ' chicken reservation' + (chick === 1 ? '' : 's') + ' (' + (Math.round(kg * 10) / 10) + ' kg)');
     if (plans) parts.push(plans + ' weekly-plan deliver' + (plans === 1 ? 'y' : 'ies'));
-    $('remTitle').textContent = '📅 Tomorrow · ' + dayName(tomorrow);
+    $('remTitle').textContent = 'Tomorrow · ' + dayName(tomorrow);
     $('remTxt').textContent = parts.join(' · ') + ' to deliver. Get them ready.';
     $('remCover').className = 'cover dim';
     $('remCover').setAttribute('data-key', key);
@@ -426,11 +467,11 @@
     for (var i = 0; i < o.items.length; i++) h += '<div>' + esc(o.items[i].item) + ' · <b>' + esc(qty(o.items[i].qty, o.items[i].unit)) + '</b></div>';
     h += '</div>';
     h += '<span class="tag ' + (paid ? 'paid' : 'due') + '">' + (paid ? '✓ Paid ' + (o.payment === 'Razorpay' ? 'online' : esc(o.payment)) : 'Collect ' + rs(o.total)) + '</span>';
-    h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '🛵 Deliver' : '🚶 Pickup') + '</span>';
-    if (o.planId) h += '<span class="tag plan">🗓️ Weekly plan</span>';
-    if (o.notes) h += '<div class="note">📝 ' + esc(o.notes) + '</div>';
+    h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '' + I('truck') + ' Deliver' : '' + I('walk') + ' Pickup') + '</span>';
+    if (o.planId) h += '<span class="tag plan">' + I('calendar') + ' Weekly plan</span>';
+    if (o.notes) h += '<div class="note">' + I('note') + ' ' + esc(o.notes) + '</div>';
     h += '<div class="acts">';
-    if (o.status === 'Placed') h += '<button class="b-pack" data-do="pack" data-id="' + esc(o.id) + '">📦 Packed</button>';
+    if (o.status === 'Placed') h += '<button class="b-pack" data-do="pack" data-id="' + esc(o.id) + '">' + I('box') + ' Packed</button>';
     else if (paid) h += '<button class="b-done" data-do="complete" data-pay="Pending" data-id="' + esc(o.id) + '">✓ Handed over</button>';
     else h += '<button class="b-done" data-do="complete" data-pay="Cash" data-id="' + esc(o.id) + '">Paid · Cash</button>' +
       '<button class="b-done" data-do="complete" data-pay="PhonePe" data-id="' + esc(o.id) + '">Paid · PhonePe</button>' +
@@ -444,7 +485,7 @@
     for (var i = 0; i < DATA.orders.length; i++) (DATA.orders[i].status === 'Placed' ? pack : done).push(DATA.orders[i]);
     $('nPack').textContent = pack.length;
     $('nDone').textContent = done.length;
-    $('packList').innerHTML = pack.length ? pack.map(card).join('') : '<div class="empty">No new orders 🌿</div>';
+    $('packList').innerHTML = pack.length ? pack.map(card).join('') : '<div class="empty">No new orders</div>';
     $('doneList').innerHTML = done.length ? done.map(card).join('') : '<div class="empty">Nothing waiting to hand over</div>';
     renderUpcoming();
     var rv = DATA.reservations || [];
@@ -454,9 +495,9 @@
       var r = rv[j];
       kg += Number(r.kg || 0);
       h += '<div class="r"><b>' + esc(r.name) + '</b>' + (r.flat ? ' · ' + esc(r.flat) : '') + ' · <i>' + esc(qty(r.kg, 'kg')) + '</i> · ' +
-        (r.fulfilment === 'Delivery' ? '🛵' : '🚶') + ' · ' + (r.paidOnline ? '✓ paid ' + rs(r.paid) : 'collect on delivery') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div>';
+        (r.fulfilment === 'Delivery' ? '' + I('truck') + '' : '' + I('walk') + '') + ' · ' + (r.paidOnline ? '✓ paid ' + rs(r.paid) : 'collect on delivery') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div>';
     }
-    $('resv').innerHTML = '<h3>🐓 Chicken reservations · Sunday ' + esc(DATA.sunday.slice(8)) + ' · ' + rv.length + ' · ' + (Math.round(kg * 10) / 10) + ' kg</h3>' + h;
+    $('resv').innerHTML = '<h3>' + I('chicken') + ' Chicken reservations · Sunday ' + esc(DATA.sunday.slice(8)) + ' · ' + rv.length + ' · ' + (Math.round(kg * 10) / 10) + ' kg</h3>' + h;
     $('resv').className = 'resv';
   }
 
