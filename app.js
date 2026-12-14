@@ -220,7 +220,7 @@
       return '<button class="' + (FILTER === x[0] ? 'on' : '') + '" data-cat="' + esc(x[0]) + '">' + x[1] + '</button>';
     }).join('') +
       '<div class="nav-title more">More</div>' +
-      '<a href="#subscribe" data-nav="subscribe">Weekly plans</a>' +
+      '<a href="#subscribe" data-nav="subscribe">Subscriptions</a>' +
       '<a href="#orders">My orders</a>';
     renderPromo();
     renderBento();
@@ -387,10 +387,11 @@
     });
   }
 
-  // ---------- weekly plans: eggs & chicken, paid in full upfront (the shop re-checks the price) ----------
-  var SUB_WEEKS = [4, 8, 12], SUB_OFF = { 4: 3, 8: 5, 12: 7 };   // % off for paying for all weeks upfront
+  // ---------- subscriptions: eggs & chicken every week, billed weekly or every 4 weeks until cancelled ----------
   var SUB_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  var SUB = { eggs: { qty: 12, day: 'Sun', weeks: 4 }, chicken: { qty: 1, day: 'Sun', weeks: 4 } };
+  var SUB_BILL = { Weekly: 1, Monthly: 4 };   // deliveries per bill
+  var SUB = { eggs: { qty: 12, day: 'Sun', billing: 'Weekly' }, chicken: { qty: 1, day: 'Sun', billing: 'Weekly' } };
+  var SUB_PM = 'Link';   // how later bills are paid: 'Link' (payment request by SMS) or 'Autopay' (UPI Autopay)
 
   function ymdAdd(ymd, n) {
     var p = ymd.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
@@ -403,25 +404,32 @@
     while (ymdDow(d) !== want) d = ymdAdd(d, 1);
     return d;
   }
-  /** Price per egg / per kg chicken, from what's listed now (locked in when they subscribe). */
+  function subCfg() { return (CAT && CAT.shop.plans) || { weeklyOff: 0, monthlyOff: 0, autopay: false, noticeDays: 3 }; }
+  function subOff(billing) { var c = subCfg(); return billing === 'Monthly' ? c.monthlyOff : c.weeklyOff; }
+  /** Price per egg / per kg chicken, from what's listed now (each bill uses the shop price at the time). */
   function subUnit(kind) {
     var cat = kind === 'eggs' ? 'Eggs' : CHICKEN;
     var it = CAT.items.filter(function (i) { return i.category === cat; })[0];
     return it ? it.price : kind === 'chicken' ? (CAT.chicken && CAT.chicken.lastPrice) || 0 : 0;
   }
+  function subWhat(kind, qty) { return kind === 'eggs' ? (qty === 30 ? '30 eggs (tray)' : qty + ' eggs') : q(qty) + ' kg country chicken'; }
   function subQuote(kind) {
-    var s = SUB[kind], weekly = r2(subUnit(kind) * s.qty), total = r2(weekly * s.weeks);
-    var pay = Math.round(total * (100 - SUB_OFF[s.weeks]) / 100);
+    var s = SUB[kind], n = SUB_BILL[s.billing], off = subOff(s.billing);
+    var per = r2(subUnit(kind) * s.qty), full = r2(per * n), pay = Math.round(full * (100 - off) / 100);
     var first = firstDelivery(kind === 'eggs' ? s.day : 'Sun');
-    return { weekly: weekly, total: total, pay: pay, save: r2(total - pay), first: first, last: ymdAdd(first, 7 * (s.weeks - 1)) };
+    return { per: per, n: n, off: off, full: full, pay: pay, save: r2(full - pay), first: first, day: kind === 'eggs' ? s.day : 'Sun' };
   }
   function subChips(kind, key, opts, label) {
     return '<div class="chips">' + opts.map(function (o) {
       return '<button type="button" data-sk="' + kind + '|' + key + '|' + o + '" class="' + (String(SUB[kind][key]) === String(o) ? 'on' : '') + '">' + label(o) + '</button>';
     }).join('') + '</div>';
   }
+  function billChip(b) {
+    var off = subOff(b);
+    return (b === 'Monthly' ? 'Every 4 weeks' : 'Every week') + (off ? '<small>save ' + off + '%</small>' : '');
+  }
   function subCard(kind) {
-    var egg = kind === 'eggs', s = SUB[kind], qt = subQuote(kind);
+    var egg = kind === 'eggs', s = SUB[kind], qt = subQuote(kind), monthly = s.billing === 'Monthly';
     return '<div class="sub-card">' +
       '<div class="sub-top"><span class="sub-ic">' + (egg ? '🥚' : '🐓') + '</span><div><h3>' + (egg ? 'Country eggs' : 'Country chicken') + '</h3>' +
       '<div class="sub-tag">' + (egg ? 'From our free-roaming hens, every week' : 'Farm-raised, delivered every Sunday') + '</div></div></div>' +
@@ -429,56 +437,86 @@
       subChips(kind, 'qty', egg ? [12, 30] : [0.5, 1, 1.5, 2, 3], function (v) { return egg ? (v === 30 ? '30 eggs · tray' : '12 eggs') : q(v) + ' kg'; }) +
       '<div class="sub-lbl">Delivery day</div>' +
       (egg ? subChips(kind, 'day', SUB_DAYS, String) : '<div class="sub-fixed">🗓️ Sunday, the day our chicken arrives</div>') +
-      '<div class="sub-lbl">For how long</div>' +
-      subChips(kind, 'weeks', SUB_WEEKS, function (w) { return w + ' weeks<small>save ' + SUB_OFF[w] + '%</small>'; }) +
-      '<div class="sub-dates">📅 ' + fmtD(qt.first) + ' → ' + fmtD(qt.last) + ' · ' + s.weeks + ' deliveries</div>' +
-      (qt.weekly ? '<div class="sub-sum"><div>' + rs(qt.weekly) + ' a week × ' + s.weeks + ' weeks<span>You save ' + rs(qt.save) + '</span></div>' +
-          '<div class="sub-pay"><s>' + rs(qt.total) + '</s><b>' + rs(qt.pay) + '</b></div></div>' +
-          '<button class="btn gold big wide" data-act="subGo" data-sub="' + kind + '">Subscribe &amp; pay ' + rs(qt.pay) + '</button>'
+      '<div class="sub-lbl">Pay</div>' +
+      subChips(kind, 'billing', ['Weekly', 'Monthly'], billChip) +
+      '<div class="sub-dates">📅 First delivery ' + fmtD(qt.first) + ', then every ' + qt.day + ' until you cancel</div>' +
+      (qt.per ? '<div class="sub-sum"><div>' + rs(qt.per) + ' a delivery' + (monthly ? ' × 4' : '') +
+          (qt.save ? '<span>You save ' + rs(qt.save) + (monthly ? ' every 4 weeks' : ' a week') + '</span>' : '') + '</div>' +
+          '<div class="sub-pay">' + (qt.save ? '<s>' + rs(qt.full) + '</s>' : '') + '<b>' + rs(qt.pay) + '</b><small>' + (monthly ? 'every 4 weeks' : 'a week') + '</small></div></div>' +
+          '<button class="btn gold big wide" data-act="subGo" data-sub="' + kind + '">Subscribe</button>'
         : '<div class="sub-sum"><div>The price shows here once this week\'s ' + (egg ? 'eggs are' : 'chicken is') + ' listed.</div></div>') +
+      '<div class="hint sub-note">Skip a week or cancel anytime from My orders.</div>' +
       '</div>';
   }
   function renderSubs() {
     if ($('subGrid') && CAT) $('subGrid').innerHTML = subCard('eggs') + subCard('chicken');
   }
+  function pmHint() {
+    var nd = subCfg().noticeDays || 3;
+    return SUB_PM === 'Autopay'
+      ? 'You approve a UPI Autopay mandate once, in your UPI app, with this payment. After that each bill is taken automatically, and your UPI app tells you before every debit. A price rise is never taken automatically: we ask you first.'
+      : 'We text you a payment link ' + nd + ' days before each bill. Pay it by ' + hourTxt(shop().cutoffHour) + ' the night before the delivery, or that delivery is skipped.';
+  }
+  function hourTxt(h) { h = Math.round(Number(h)) || 21; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
   function openSubscribe(kind) {
-    var s = SUB[kind], qt = subQuote(kind), egg = kind === 'eggs';
+    var s = SUB[kind], qt = subQuote(kind), egg = kind === 'eggs', monthly = s.billing === 'Monthly', auto = subCfg().autopay;
+    if (!auto) SUB_PM = 'Link';
+    var email = ''; try { email = localStorage.getItem('sf_email') || ''; } catch (e) { }
     sheetMode = 'sub';
-    showSheet('<div class="sheet-head"><h2>' + (egg ? '🥚 Egg plan' : '🐓 Chicken plan') + '</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
-      '<div class="card"><b>' + (egg ? (s.qty === 30 ? '30 eggs (tray)' : '12 eggs') : q(s.qty) + ' kg country chicken') + ' every ' + (egg ? s.day : 'Sun') + ', for ' + s.weeks + ' weeks</b>' +
-      '<div class="hint" style="margin:4px 0 0">' + fmtD(qt.first) + ' to ' + fmtD(qt.last) + ' · price locked for the whole plan · paid in full now · pause up to 2 weeks (added at the end) · plans can\'t be cancelled once paid</div>' +
-      '<div class="total"><span>Pay now</span><span>' + rs(qt.pay) + '</span></div></div>' +
+    showSheet('<div class="sheet-head"><h2>' + (egg ? '🥚 Egg subscription' : '🐓 Chicken subscription') + '</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      '<div class="card"><b>' + subWhat(kind, s.qty) + ' every ' + qt.day + ', billed ' + (monthly ? 'every 4 weeks' : 'every week') + '</b>' +
+      '<div class="hint" style="margin:4px 0 0">First delivery ' + fmtD(qt.first) + ' · continues until you cancel · each bill uses our shop price at the time' +
+      (qt.off ? ' less your ' + qt.off + '%' : '') + '. If the price goes up we tell you why, and you choose whether to continue.</div>' +
+      '<div class="total"><span>Pay now (' + (monthly ? 'first 4 deliveries' : 'first delivery') + ')</span><span>' + rs(qt.pay) + '</span></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('sb') +
-      '<label>Pickup or delivery?</label>' + toggle('FORM') + '</div>' +
-      '<button class="btn gold big wide" data-act="subPay" data-sub="' + kind + '">Pay ' + rs(qt.pay) + '</button>');
+      '<label>Pickup or delivery?</label>' + toggle('FORM') +
+      '<div class="field"><label for="sbEmail">Email <span class="opt" id="sbEmailOpt">' + (SUB_PM === 'Autopay' ? '(needed for UPI Autopay)' : '(optional, for bill reminders)') + '</span></label>' +
+      '<input id="sbEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com" value="' + esc(email) + '"></div></div>' +
+      '<div class="card"><h3 style="margin-bottom:10px">How do you want to pay the bills after this?</h3>' +
+      '<div class="chips">' +
+        '<button type="button" data-pm="Link" class="' + (SUB_PM === 'Link' ? 'on' : '') + '">Payment link each time<small>by SMS</small></button>' +
+        (auto ? '<button type="button" data-pm="Autopay" class="' + (SUB_PM === 'Autopay' ? 'on' : '') + '">UPI Autopay<small>set once</small></button>' : '') +
+      '</div><div class="hint" id="sbPmHint" style="margin:8px 0 0">' + esc(pmHint()) + '</div></div>' +
+      '<button class="btn gold big wide" data-act="subPay" data-sub="' + kind + '">Pay ' + rs(qt.pay) + ' &amp; subscribe</button>');
     bindCust('sb');
   }
+  function setPayMode(t) {
+    SUB_PM = t.dataset.pm;
+    [].forEach.call(t.parentNode.children, function (b) { b.classList.toggle('on', b === t); });
+    if ($('sbPmHint')) $('sbPmHint').textContent = pmHint();
+    if ($('sbEmailOpt')) $('sbEmailOpt').textContent = SUB_PM === 'Autopay' ? '(needed for UPI Autopay)' : '(optional, for bill reminders)';
+  }
 
-  // ---------- weekly plan payment: the shop works out the price, Razorpay takes it, the shop checks it ----------
-  var PLAN_REQ = { id: '', sig: '' };   // same request id on a retry, so the shop never creates the plan twice
+  // ---------- subscription sign-up payment: the shop works out the bill, Razorpay takes it, the shop checks it ----------
+  var PLAN_REQ = { id: '', sig: '' };   // same request id on a retry, so the shop never creates the subscription twice
   function payPlan(kind, btn) {
     var c = readCust('sb');
     if (!c || btn.disabled) return;
     if (!(CAT && CAT.shop.razorpay)) return toast('Online payment is not available right now. Please try again later.', true);
-    var s = SUB[kind], sig = [kind, s.qty, s.day, s.weeks, c.phone, FORM.fulfilment].join('|');
+    var email = ($('sbEmail') && $('sbEmail').value || '').trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return toast('That email address doesn\'t look right.', true);
+    if (SUB_PM === 'Autopay' && !email) { $('sbEmail').focus(); return toast('Enter your email: UPI Autopay needs it.', true); }
+    try { if (email) localStorage.setItem('sf_email', email); } catch (e) { }
+    var s = SUB[kind], sig = [kind, s.qty, s.day, s.billing, SUB_PM, email, c.phone, FORM.fulfilment].join('|');
     if (PLAN_REQ.sig !== sig) { PLAN_REQ.id = newReqId(); PLAN_REQ.sig = sig; }
     btn.disabled = true;
     btn.textContent = 'Opening secure payment…';
-    var again = function (msg) { btn.disabled = false; btn.textContent = 'Pay ' + rs(subQuote(kind).pay); if (msg) toast(msg, true); };
+    var again = function (msg) { btn.disabled = false; btn.innerHTML = 'Pay ' + rs(subQuote(kind).pay) + ' &amp; subscribe'; if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPlan', reqId: PLAN_REQ.id, kind: kind, qty: s.qty, day: s.day, weeks: s.weeks,
+      action: 'startPlan', reqId: PLAN_REQ.id, kind: kind, qty: s.qty, day: s.day, billing: s.billing, payMode: SUB_PM, email: email,
       phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, fulfilment: FORM.fulfilment
     })]).then(function (res) {
       var r = res[1];
       if (!r.ok) return again(r.error);
-      var finished = false;
-      var rz = new window.Razorpay({
+      var finished = false, opts = {
         key: r.pay.keyId, amount: r.pay.amount, currency: 'INR', order_id: r.pay.rzpOrderId,
-        name: shop().name || 'Sreshta Fresh', description: 'Weekly plan ' + r.pay.planId,
-        prefill: { name: c.name, contact: '+91' + c.phone }, notes: { shop_plan: r.pay.planId }, theme: { color: '#015c30' },
+        name: shop().name || 'Sreshta Fresh', description: 'Subscription ' + r.pay.planId,
+        prefill: { name: c.name, contact: '+91' + c.phone, email: email || undefined }, notes: { shop_plan: r.pay.planId }, theme: { color: '#015c30' },
         handler: function (resp) { finished = true; confirmPlan(r.pay, resp, 0); },
-        modal: { confirm_close: true, ondismiss: function () { if (!finished) again('Payment not completed, so your plan hasn\'t started. You can try again.'); } }
-      });
+        modal: { confirm_close: true, ondismiss: function () { if (!finished) again('Payment not completed, so your subscription hasn\'t started. You can try again.'); } }
+      };
+      if (r.pay.autopay) { opts.customer_id = r.pay.customerId; opts.recurring = '1'; }
+      var rz = new window.Razorpay(opts);
       rz.on('payment.failed', function (resp) {
         toast('Payment failed: ' + ((resp.error && resp.error.description) || 'please try again') + '. You can try again in the same window.', true);
       });
@@ -501,20 +539,23 @@
     });
   }
   function planUnconfirmed(pay, why) {
-    showSheet('<div class="done-top"><div class="tick">!</div><h2>Payment received, confirming</h2><div class="oid">Plan ' + esc(pay.planId) + '</div></div>' +
-      '<div class="note">' + (why ? esc(why) + ' ' : '') + 'Please <b>don\'t pay again</b>. Your plan will show in <b>My orders</b> ' +
-      'once the payment is confirmed with Razorpay. If it doesn\'t, contact us with the plan number above.</div>' +
-      '<div class="actions" style="margin-top:14px">' + contactButtons('Hi! I paid for weekly plan ' + pay.planId + ' but it wasn\'t confirmed.') +
+    showSheet('<div class="done-top"><div class="tick">!</div><h2>Payment received, confirming</h2><div class="oid">Subscription ' + esc(pay.planId) + '</div></div>' +
+      '<div class="note">' + (why ? esc(why) + ' ' : '') + 'Please <b>don\'t pay again</b>. Your subscription will show in <b>My orders</b> ' +
+      'once the payment is confirmed with Razorpay. If it doesn\'t, contact us with the number above.</div>' +
+      '<div class="actions" style="margin-top:14px">' + contactButtons('Hi! I paid for subscription ' + pay.planId + ' but it wasn\'t confirmed.') +
       '<a class="btn ghost wide" href="#orders">🧾 My orders</a></div>');
     sheetMode = 'info';
   }
   function planActive(p) {
-    var egg = p.kind === 'eggs', what = egg ? (p.qty === 30 ? '30 eggs (tray)' : p.qty + ' eggs') : q(p.qty) + ' kg country chicken';
-    showSheet('<div class="done-top"><div class="tick">✓</div><h2>Your plan is active!</h2><div class="oid">' + esc(p.id) + '</div></div>' +
-      '<div class="card"><b>' + esc(what) + ' every ' + esc(p.day) + '</b>' +
-      '<div class="hint" style="margin:6px 0 0">First delivery <b>' + fmtD(p.first) + '</b>, last <b>' + fmtD(p.last) + '</b> · ' + p.weeks + ' weeks · ' + esc(p.fulfilment) + '</div>' +
+    var monthly = p.billing === 'Monthly', nd = subCfg().noticeDays || 3;
+    showSheet('<div class="done-top"><div class="tick">✓</div><h2>Your subscription is active!</h2><div class="oid">' + esc(p.id) + '</div></div>' +
+      '<div class="card"><b>' + esc(subWhat(p.kind, p.qty)) + ' every ' + esc(p.day) + '</b>' +
+      '<div class="hint" style="margin:6px 0 0">First delivery <b>' + fmtD(p.first) + '</b> · billed ' + (monthly ? 'every 4 weeks' : 'every week') + ' · ' + esc(p.fulfilment) + '</div>' +
       '<div class="total"><span>Paid</span><span>' + rs(p.paid) + '</span></div></div>' +
-      '<div class="payinfo">Each week\'s delivery is already paid for. You can pause up to 2 weeks from <b>My orders</b>; paused weeks are added at the end.</div>' +
+      '<div class="payinfo">' + (p.autopay
+        ? 'Your next bills are taken by <b>UPI Autopay</b>. Your UPI app tells you before each debit. If the price ever goes up, we ask you first.'
+        : 'We\'ll text you a payment link <b>' + nd + ' days before each bill</b>. Pay it by ' + hourTxt(p.cutoffHour) + ' the night before the delivery, or that delivery is skipped.') +
+      ' You can skip a week or cancel anytime from <b>My orders</b>.</div>' +
       '<div class="actions"><a class="btn gold wide" href="#orders">🧾 See it in My orders</a><button class="btn ghost wide" data-act="close">Done</button></div>');
     sheetMode = 'info';
   }
@@ -2049,7 +2090,7 @@
         (o.payment === 'Refunded' ? '<span class="chip cancel">Refunded</span>'
           : o.status === 'Cancelled' ? '<span class="chip cancel">Cancelled</span>'
           : unpaid ? '<span class="chip pending">To pay</span>'
-          : '<span class="chip">' + (o.planId ? 'Weekly plan · prepaid' : o.payment === 'Razorpay' ? 'Paid online' : 'Paid · ' + esc(o.payment)) + '</span>') +
+          : '<span class="chip">' + (o.planId ? 'Subscription · prepaid' : o.payment === 'Razorpay' ? 'Paid online' : 'Paid · ' + esc(o.payment)) + '</span>') +
         '</div></div>' + (o.type === 'Online' ? track(o) : '') +
         ((unpaid || open) ? '<div class="actions" style="margin-top:10px">' +
           (unpaid ? '<a class="btn gold" href="' + payUrl(o) + '">Pay ' + rs(o.total) + ' by PhonePe / UPI</a>' : '') +
@@ -2062,38 +2103,64 @@
     h += '<div class="actions" style="margin-top:4px">' + contactButtons('Hi! I have a question about my order.') + '</div>';
     $('mo-list').innerHTML = h;
   }
-  /** A weekly plan in My orders: what, when, how many weeks are left. */
+  /** A subscription in My orders: what, how it's billed, a bill to pay (with any price change), the coming weeks. */
   function planCard(p) {
-    var egg = p.kind === 'eggs', what = egg ? (p.qty === 30 ? '30 eggs (tray)' : p.qty + ' eggs') : q(p.qty) + ' kg country chicken';
-    var chip = p.status === 'Active' ? '<span class="chip">Active</span>' : p.status === 'Completed' ? '<span class="chip">Completed</span>'
-      : '<span class="chip pending">' + esc(p.status) + '</span>';
-    return '<div class="card plan-card"><div class="ord-head"><div><b>' + (egg ? '🥚' : '🐓') + ' Weekly plan · ' + esc(what) + '</b>' +
-      '<div class="ord-items">Every ' + esc(p.day) + ' · ' + fmtD(p.first) + ' to ' + fmtD(p.last) + ' · ' + esc(p.fulfilment) + '</div></div>' +
-      '<div style="text-align:right"><b>' + rs(p.paid) + '</b><br>' + chip + '</div></div>' +
-      '<div class="plan-weeks"><span style="--done:' + (p.weeks ? p.weeksDone / p.weeks : 0) + '"></span></div>' +
-      '<div class="ord-items">' + p.weeksDone + ' of ' + p.weeks + ' deliveries done · paid in full</div>' +
-      (p.status === 'Active' ? planWeeks(p) : '') + '</div>';
+    var egg = p.kind === 'eggs', monthly = p.billing === 'Monthly', active = p.status === 'Active';
+    var chip = active ? '<span class="chip">Active</span>' : '<span class="chip cancel">' + esc(p.status) + '</span>';
+    var h = '<div class="card plan-card"><div class="ord-head"><div><b>' + (egg ? '🥚' : '🐓') + ' Subscription · ' + esc(subWhat(p.kind, p.qty)) + '</b>' +
+      '<div class="ord-items">Every ' + esc(p.day) + ' · ' + esc(p.fulfilment) + ' · billed ' + (monthly ? 'every 4 weeks' : 'weekly') +
+      (active ? (p.autopay ? ' by UPI Autopay' : ' by payment link') + ' · ' + rs(p.billAmount) + ' a bill now' : '') + '</div></div>' +
+      '<div style="text-align:right">' + chip + '</div></div>';
+    var d = p.due;
+    if (d && active) {
+      var unitTxt = egg ? 'egg' : 'kg';
+      h += '<div class="plan-due' + (d.priceUp ? ' up' : '') + '">' +
+        (d.priceUp ? '<b>Price change</b><div>' + rs(d.priceUp.from) + ' → ' + rs(d.priceUp.to) + ' per ' + unitTxt +
+          (d.priceUp.note ? ', because ' + esc(d.priceUp.note.replace(/\.$/, '')) : '') + '. Pay below to continue at the new price, or cancel the subscription.</div>' : '') +
+        '<div class="plan-due-row"><span>Bill <b>' + rs(d.amount) + '</b> for ' + d.dates.map(fmtD).join(', ') +
+        '<small>Pay by ' + hourTxt(p.cutoffHour) + ' on ' + fmtD(ymdAdd(d.dates[0], -1)) + ', or the ' + fmtD(d.dates[0]) + ' delivery is skipped</small></span>' +
+        (d.link ? '<a class="btn gold" href="' + esc(d.link) + '" target="_blank" rel="noopener">' + (d.priceUp ? 'Continue · pay ' : 'Pay ') + rs(d.amount) + '</a>'
+          : '<small class="plan-auto">Being taken by UPI Autopay</small>') + '</div></div>';
+    }
+    h += planWeeks(p);
+    if (active) {
+      h += '<div class="actions" style="margin-top:10px"><button class="btn ghost danger-t" data-act="planCancel" data-id="' + esc(p.id) + '">Cancel subscription</button></div>';
+    } else if (p.comingPaid && p.comingPaid.length) {
+      h += '<div class="hint" style="margin-top:8px">Cancelled. Already paid, still coming: ' + p.comingPaid.map(fmtD).join(', ') + '.</div>';
+    }
+    return h + '</div>';
   }
-  /** Coming weeks, each with Pause (or Undo for a paused one) until 9 PM the night before. */
+  var WEEK_TXT = { paid: 'Paid', due: 'Payment due', done: 'On its way', skipped: 'Skipped', unpaid: 'Skipped (not paid)', upcoming: '' };
+  /** Coming weeks: paid / to pay / skipped, with Skip (or Undo) for weeks that aren't billed yet. */
   function planWeeks(p) {
-    var coming = (p.schedule || []).filter(function (w) { return w.state !== 'done'; }).slice(0, 5);
+    var nd = subCfg().noticeDays || 3, coming = p.schedule || [];
     if (!coming.length) return '';
-    return '<div class="plan-sched"><div class="plan-sched-h">Coming deliveries <span>' +
-      (p.pausesLeft ? p.pausesLeft + ' of 2 pauses left' : 'no pauses left') + '</span></div>' +
+    return '<div class="plan-sched"><div class="plan-sched-h">Coming deliveries</div>' +
       coming.map(function (w) {
-        var paused = w.state === 'paused';
-        var btn = !w.canChange ? '<small>' + (paused ? 'Paused' : 'On its way') + '</small>'
-          : paused ? '<button class="btn ghost" data-act="planResume" data-id="' + esc(p.id) + '" data-date="' + w.date + '">Undo pause</button>'
-          : p.pausesLeft ? '<button class="btn ghost" data-act="planPause" data-id="' + esc(p.id) + '" data-date="' + w.date + '">Pause</button>' : '';
-        return '<div class="plan-wk' + (paused ? ' paused' : '') + '"><span>' + fmtD(w.date) + (paused ? ' · paused, added at the end' : '') + '</span>' + btn + '</div>';
-      }).join('') + '<div class="hint" style="margin-top:6px">Changes close at 9 PM the night before a delivery.</div></div>';
+        var off = w.state === 'skipped' || w.state === 'unpaid';
+        var txt = WEEK_TXT[w.state] || ('Billed ' + fmtD(ymdAdd(w.date, -nd)));
+        var btn = !w.canChange ? '<small class="st-' + w.state + '">' + txt + '</small>'
+          : w.state === 'skipped' ? '<button class="btn ghost" data-act="planResume" data-id="' + esc(p.id) + '" data-date="' + w.date + '">Undo skip</button>'
+          : '<span class="plan-wk-r"><small>' + txt + '</small><button class="btn ghost" data-act="planPause" data-id="' + esc(p.id) + '" data-date="' + w.date + '">Skip</button></span>';
+        return '<div class="plan-wk' + (off ? ' paused' : '') + '"><span>' + fmtD(w.date) + '</span>' + btn + '</div>';
+      }).join('') +
+      (p.status === 'Active' ? '<div class="hint" style="margin-top:6px">You can skip a week until it\'s billed, ' + nd + ' days before. Skipped weeks aren\'t charged.</div>' : '') + '</div>';
   }
   function changePlanWeek(t, pause) {
-    if (pause && !confirm('Pause the delivery on ' + fmtD(t.dataset.date) + '? It will be added at the end of your plan. You can pause 2 weeks per plan.')) return;
+    if (pause && !confirm('Skip the delivery on ' + fmtD(t.dataset.date) + '? You won\'t be charged for it.')) return;
     t.disabled = true;
     apiPost({ action: pause ? 'pausePlan' : 'resumePlan', planId: t.dataset.id, date: t.dataset.date, phone: MO.phone }).then(function (r) {
       if (!r.ok) { t.disabled = false; return toast(r.error, true); }
-      toast(pause ? '⏸️ Paused. Your plan now ends ' + fmtD(r.plan.last) + '.' : '▶️ Delivery on ' + fmtD(t.dataset.date) + ' is back on.');
+      toast(pause ? 'Skipped ' + fmtD(t.dataset.date) + '.' : 'Delivery on ' + fmtD(t.dataset.date) + ' is back on.');
+      loadMyOrders(true);
+    }).catch(function () { t.disabled = false; toast('We couldn\'t reach the shop. Check your internet and try again.', true); });
+  }
+  function cancelPlan(t) {
+    if (!confirm('Cancel this subscription? No more bills will be sent. Deliveries you\'ve already paid for will still come.')) return;
+    t.disabled = true;
+    apiPost({ action: 'cancelPlan', planId: t.dataset.id, phone: MO.phone }).then(function (r) {
+      if (!r.ok) { t.disabled = false; return toast(r.error, true); }
+      toast('Subscription cancelled.' + (r.plan.comingPaid.length ? ' Paid deliveries still coming: ' + r.plan.comingPaid.map(fmtD).join(', ') + '.' : ''));
       loadMyOrders(true);
     }).catch(function () { t.disabled = false; toast('We couldn\'t reach the shop. Check your internet and try again.', true); });
   }
@@ -2737,11 +2804,12 @@
   });
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-act],[data-cat],[data-fv],[data-slide],[data-sk],[data-spot]');
+    var t = e.target.closest('[data-act],[data-cat],[data-fv],[data-slide],[data-sk],[data-spot],[data-pm]');
     if (t && t.dataset.slide) { showSlide(Number(t.dataset.slide)); return; }
+    if (t && t.dataset.pm) { setPayMode(t); return; }
     if (t && t.dataset.sk) {   // weekly plan choice: kind|key|value
       var sk = t.dataset.sk.split('|');
-      SUB[sk[0]][sk[1]] = sk[1] === 'day' ? sk[2] : Number(sk[2]);
+      SUB[sk[0]][sk[1]] = sk[1] === 'day' || sk[1] === 'billing' ? sk[2] : Number(sk[2]);
       renderSubs();
       return;
     }
@@ -2784,6 +2852,7 @@
     else if (act === 'subPay') payPlan(t.dataset.sub, t);
     else if (act === 'planPause') changePlanWeek(t, true);
     else if (act === 'planResume') changePlanWeek(t, false);
+    else if (act === 'planCancel') cancelPlan(t);
     else if (act === 'shopAll') $('view-shop').scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (act === 'basket') openBasket();
     else if (act === 'inc') { var a = itemByKey(key); if (a) setQty(key, (CART[key] || 0) + basketStep(a)); }

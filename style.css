@@ -667,6 +667,8 @@ main.app-main { max-width: none; padding: 0; }
 .sub-pay { text-align: right; }
 .sub-pay s { display: block; color: var(--muted); font-size: 14px; }
 .sub-pay b { font-size: clamp(26px, 2.2vw, 34px); font-weight: 900; color: var(--ink); }
+.sub-pay small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+.sub-note { margin: 10px 0 0; text-align: center; }
 @media (max-width: 860px) {
   .sub-grid { grid-template-columns: 1fr; }
   .chips button { padding: 8px 11px; font-size: 14px; }
@@ -1017,7 +1019,7 @@ input, textarea, .field select {
 }
 input:focus, textarea:focus, .field select:focus { outline: none; border-color: var(--ink); }
 .field { margin-bottom: 12px; }
-.loc .opt { font-weight: 600; }
+.loc .opt, .field .opt { font-weight: 600; color: var(--muted); }
 .loc-btn { display: block; width: 100%; margin-bottom: 8px; padding: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 15px; }
 .loc-btn:disabled { opacity: .6; cursor: wait; }
 .loc .hint a { color: var(--green); font-weight: 700; }
@@ -1071,7 +1073,19 @@ input:focus, textarea:focus, .field select:focus { outline: none; border-color: 
 .plan-wk { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 600; }
 .plan-wk .btn { min-height: 34px; padding: 0 14px; font-size: 13px; }
 .plan-wk small { color: var(--muted); font-weight: 700; }
-.plan-wk.paused span { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.plan-wk.paused > span:first-child { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.plan-wk-r { display: flex; align-items: center; gap: 10px; }
+.plan-wk .st-paid, .plan-wk .st-done { color: var(--green); }
+.plan-wk .st-due { color: var(--gold-d); }
+.plan-due { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--gold-l); font-size: 14px; }
+.plan-due.up { background: #fdecea; }
+.plan-due.up > b { display: block; color: #b3261e; font-size: 15px; }
+.plan-due.up > div:first-of-type { margin: 2px 0 8px; }
+.plan-due-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.plan-due-row small { display: block; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.plan-due-row .btn { min-height: 40px; }
+.plan-auto { color: var(--green); font-weight: 800; }
+.btn.danger-t { color: #b3261e; border-color: #f0c4c0; }
 .plan-weeks span { display: block; height: 100%; width: calc(var(--done, 0) * 100%); min-width: 8px; border-radius: 4px; background: var(--green); }
 .ord-items { color: var(--muted); font-size: 14px; margin-top: 4px; }
 

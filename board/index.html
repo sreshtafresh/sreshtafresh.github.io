@@ -400,7 +400,7 @@ fillIcons();
     }
     var egg = r.kind === 'eggs';
     return '<div class="up"><div class="up-ic">' + (egg ? '' + I('egg') + '' : '' + I('chicken') + '') + '</div><div class="up-b"><div class="up-n">' + esc(r.name) + (r.flat ? ' · Flat ' + esc(r.flat) : '') + '</div>' +
-      '<div class="up-m">Weekly plan · week ' + r.week + ' of ' + r.weeks + ' · ' + how + ' · prepaid' +
+      '<div class="up-m">Subscription · ' + how + ' · prepaid' +
       (r.waiting ? ' · <span class="up-w">' + I('alert') + ' waiting for stock</span>' : '') + '</div></div>' +
       '<div class="up-q">' + (egg ? r.qty + ' eggs' : esc(qty(r.qty, 'kg'))) + '</div></div>';
   }
@@ -411,7 +411,7 @@ fillIcons();
       if (items[i].date !== last) { last = items[i].date; h += '<div class="day">' + esc(dayLabel(last)) + '</div>'; }
       h += upRow(items[i]);
     }
-    $('upList').innerHTML = h || '<div class="empty">No reservations or plan deliveries coming up</div>';
+    $('upList').innerHTML = h || '<div class="empty">No reservations or subscription deliveries coming up</div>';
   }
 
   // ---------- reminder: the day before deliveries, from REMIND_HOUR (deliveries are assumed to be in the morning) ----------
@@ -430,7 +430,7 @@ fillIcons();
     if (!chick && !plans) return;
     var parts = [];
     if (chick) parts.push(chick + ' chicken reservation' + (chick === 1 ? '' : 's') + ' (' + (Math.round(kg * 10) / 10) + ' kg)');
-    if (plans) parts.push(plans + ' weekly-plan deliver' + (plans === 1 ? 'y' : 'ies'));
+    if (plans) parts.push(plans + ' subscription deliver' + (plans === 1 ? 'y' : 'ies'));
     $('remTitle').textContent = 'Tomorrow · ' + dayName(tomorrow);
     $('remTxt').textContent = parts.join(' · ') + ' to deliver. Get them ready.';
     $('remCover').className = 'cover dim';
@@ -483,7 +483,7 @@ fillIcons();
     h += '</div>';
     h += '<span class="tag ' + (paid ? 'paid' : 'due') + '">' + (paid ? '✓ Paid ' + (o.payment === 'Razorpay' ? 'online' : esc(o.payment)) : 'Collect ' + rs(o.total)) + '</span>';
     h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '' + I('truck') + ' Deliver' : '' + I('walk') + ' Pickup') + '</span>';
-    if (o.planId) h += '<span class="tag plan">' + I('calendar') + ' Weekly plan</span>';
+    if (o.planId) h += '<span class="tag plan">' + I('calendar') + ' Subscription</span>';
     if (o.notes) h += '<div class="note">' + I('note') + ' ' + esc(o.notes) + '</div>';
     h += '<div class="acts">';
     if (o.status === 'Placed') h += '<button class="b-pack" data-do="pack" data-id="' + esc(o.id) + '">' + I('box') + ' Packed</button>';
