@@ -469,7 +469,7 @@
       (qt.off ? ' less your ' + qt.off + '%' : '') + '. If the price goes up we tell you why, and you choose whether to continue.</div>' +
       '<div class="total"><span>Pay now (' + (monthly ? 'first 4 deliveries' : 'first delivery') + ')</span><span>' + rs(qt.pay) + '</span></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('sb') +
-      '<label>Pickup or delivery?</label>' + toggle('FORM') +
+      '<label>Pickup or delivery?</label>' + toggle('FORM', 'sb') +
       '<div class="field"><label for="sbEmail">Email <span class="opt" id="sbEmailOpt">' + (SUB_PM === 'Autopay' ? '(needed for UPI Autopay)' : '(optional, for bill reminders)') + '</span></label>' +
       '<input id="sbEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com" value="' + esc(email) + '"></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">How do you want to pay the bills after this?</h3>' +
@@ -1488,6 +1488,7 @@
     if (!el) return;
     var hit = areaMatch(area);
     el.value = areaText(hit); el.setAttribute('data-picked', hit ? hit.name : '');
+    showFee(p);
   }
   function bindArea(p) {
     var el = $(p + '-area'), box = $(p + '-areas');
@@ -1504,7 +1505,7 @@
     };
     var hide = function () { box.hidden = true; el.setAttribute('aria-expanded', 'false'); };
     el.addEventListener('focus', show);
-    el.addEventListener('input', function () { el.setAttribute('data-picked', ''); show(); });
+    el.addEventListener('input', function () { el.setAttribute('data-picked', ''); show(); showFee(p); });
     el.addEventListener('blur', function () {
       setTimeout(function () {
         hide();
@@ -1531,6 +1532,7 @@
   function bindCust(p) {
     bindArea(p);
     bindLoc(p);
+    showFee(p);
     var el = $(p + '-phone');
     el.addEventListener('input', function () {
       var ph = phone10(el.value), hint = $(p + '-hint');
@@ -1584,12 +1586,30 @@
     store('sf_me', ME);
     return c;
   }
-  function toggle(obj, name) {
+  function toggle(obj, p) {
     var f = obj === 'PRE' ? PRE : FORM;
     return '<div class="toggle" data-tg="' + obj + '">' +
       [['Pickup', '🚶 I\'ll pick up'], ['Delivery', '🛵 Please deliver']].map(function (o) {
         return '<button type="button" data-fv="' + o[0] + '" class="' + (f.fulfilment === o[0] ? 'on' : '') + '">' + o[1] + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (p ? '<div class="dlv-fee" id="' + p + '-fee" data-fee="' + p + '" hidden></div>' : '');
+  }
+  // ---------- delivery charge: the customer pays the Rapido / Uber driver; the shop shows what it usually costs ----------
+  function feeFor(area) { var m = (CAT && CAT.shop.deliveryFees) || {}; return area ? m[String(area).toLowerCase()] || null : null; }
+  function feeTxt(f) { return f[0] === f[1] ? rs(f[0]) : '₹' + f[0] + '–' + f[1]; }
+  /** One line for after an order: what's left to pay the driver. */
+  function driverLine(f) {
+    return '🛵 Delivery charge ' + (f ? '(about ' + feeTxt(f) + ') ' : '') + 'is paid by you to the driver (Rapido / Uber) when it arrives.';
+  }
+  /** Under Pickup / Delivery: the usual delivery charge to the picked area. */
+  function showFee(p) {
+    var box = $(p + '-fee');
+    if (!box) return;
+    if (custFulfilment(p) !== 'Delivery') { box.hidden = true; return; }
+    var el = $(p + '-area'), a = el ? areaMatch(el.getAttribute('data-picked') || '') : null, f = a && feeFor(a.name);
+    box.hidden = false;
+    box.innerHTML = '🛵 <b>Delivery charge' + (f ? ': about ' + feeTxt(f) : '') + '</b>' + (p === 'sb' ? ' for each delivery' : '') +
+      '. You pay it to the driver (Rapido / Uber) when your order arrives; it isn\'t part of this bill.' +
+      (!a ? ' <span class="muted">Pick your area above to see the usual charge.</span>' : !f ? ' <span class="muted">It\'s the driver\'s usual fare to ' + esc(a.name) + '.</span>' : '');
   }
 
   // ---------- payment choice ----------
@@ -1610,7 +1630,7 @@
     showSheet('<div class="sheet-head"><h2>Your basket</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card" id="bk-lines"></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('bk') +
-      '<label>Pickup or delivery?</label>' + toggle('FORM') +
+      '<label>Pickup or delivery?</label>' + toggle('FORM', 'bk') +
       '<div class="field"><label for="bk-notes">Note for us (optional)</label><input id="bk-notes" maxlength="200" value="' + esc(FORM.notes) + '" placeholder="e.g. please call before coming"></div>' +
       payToggle() + '</div>' +
       '<div class="payinfo" id="bk-payinfo">' + payInfoTxt() + '</div>' +
@@ -1867,7 +1887,7 @@
       '<input id="pr-kg" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + PRE.kg + '"><span class="u">kg</span><button data-act="pinc">+</button></div>' +
       '<div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('pr') +
-      '<label>Pickup or delivery?</label>' + toggle('PRE') +
+      '<label>Pickup or delivery?</label>' + toggle('PRE', 'pr') +
       (canPayPre() && CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '') +
       '<div class="hint" id="pr-payinfo" style="margin:0 0 12px"></div>' +
       '<div class="field" style="margin:0"><label for="pr-notes">Note (optional)</label><input id="pr-notes" maxlength="200" placeholder="e.g. curry cut"></div></div>' +
@@ -1916,7 +1936,7 @@
   }
   function preDone(p) {
     showSheet('<div class="done-top"><div class="tick">✓</div><h2>Chicken reserved!</h2><div class="oid">' + q(p.kg) + ' kg for ' + fmtD(p.sunday) + '</div></div>' +
-      '<div class="payinfo">' + (p.paidOnline ? '💳 Paid ' + rs(p.paid) + '. We\'ll hand over exactly ' + q(p.kg) + ' kg on Sunday. Nothing more to pay.'
+      '<div class="payinfo">' + (p.paidOnline ? '💳 Paid ' + rs(p.paid) + '. We\'ll hand over exactly ' + q(p.kg) + ' kg on Sunday. ' + (p.fulfilment === 'Delivery' ? driverLine(p.driverFee) : 'Nothing more to pay.')
         : 'Pay by Cash or PhonePe when you receive it on Sunday.') + '</div>' +
       '<div class="actions">' + contactButtons('Hi! I reserved ' + q(p.kg) + ' kg country chicken for ' + fmtD(p.sunday) + ' (' + p.id + ').') +
       '<button class="btn ghost wide" data-act="close">Done</button></div>');
@@ -2018,7 +2038,7 @@
     $('view-done').innerHTML = '<div class="done-top"><div class="tick"' + (o.status === 'Cancelled' ? ' style="background:var(--red)">✕' : '>✓') + '</div><h2>' + head + '</h2><div class="oid">Order ' + esc(o.id) + '</div></div>' +
       (s.afterCutoff && o.status === 'Placed' ? '<div class="note">🌙 It\'s late, so we\'ll pack this tomorrow morning.</div>' : '') +
       '<div class="card">' + track(o) + '<div class="hint" style="text-align:center;margin-bottom:8px">' + msg + '</div>' + orderLines(o) + '</div>' +
-      '<div class="payinfo">' + (o.payment === 'Razorpay' ? '✅ Paid online. Nothing more to pay.'
+      '<div class="payinfo">' + (o.payment === 'Razorpay' ? (o.fulfilment === 'Delivery' && o.status !== 'Completed' && o.status !== 'Cancelled' ? '✅ Paid online. ' + driverLine(o.driverFee) : '✅ Paid online. Nothing more to pay.')
         : o.payment === 'Refunded' ? '↩️ Your payment has been refunded. It reaches your account in 5–7 working days.'
         : '💵 Pay by Cash or PhonePe when you receive it.') + '</div>' +
       '<div class="actions">' + contactButtons('Hi! I just placed order ' + o.id + ' (' + rs(o.total) + ') on the website.') +
@@ -2092,6 +2112,7 @@
           : unpaid ? '<span class="chip pending">To pay</span>'
           : '<span class="chip">' + (o.planId ? 'Subscription · prepaid' : o.payment === 'Razorpay' ? 'Paid online' : 'Paid · ' + esc(o.payment)) + '</span>') +
         '</div></div>' + (o.type === 'Online' ? track(o) : '') +
+        (o.fulfilment === 'Delivery' && (o.status === 'Placed' || o.status === 'Packed') ? '<div class="hint" style="margin:6px 0 0">' + driverLine(o.driverFee) + '</div>' : '') +
         ((unpaid || open) ? '<div class="actions" style="margin-top:10px">' +
           (unpaid ? '<a class="btn gold" href="' + payUrl(o) + '">Pay ' + rs(o.total) + ' by PhonePe / UPI</a>' : '') +
           (open ? '<button class="btn danger" data-act="cancelOrder" data-id="' + esc(o.id) + '" data-paid="' + (o.payment === 'Razorpay' ? o.total : '') + '">Cancel order</button>' : '') + '</div>' : '') +
@@ -2122,6 +2143,7 @@
         (d.link ? '<a class="btn gold" href="' + esc(d.link) + '" target="_blank" rel="noopener">' + (d.priceUp ? 'Continue · pay ' : 'Pay ') + rs(d.amount) + '</a>'
           : '<small class="plan-auto">Being taken by UPI Autopay</small>') + '</div></div>';
     }
+    if (active && p.fulfilment === 'Delivery') h += '<div class="hint" style="margin:8px 0 0">' + driverLine(p.driverFee).replace('when it arrives', 'at each delivery') + '</div>';
     h += planWeeks(p);
     if (active) {
       h += '<div class="actions" style="margin-top:10px"><button class="btn ghost danger-t" data-act="planCancel" data-id="' + esc(p.id) + '">Cancel subscription</button></div>';
@@ -2841,6 +2863,8 @@
         preRefresh();
       } else {
         (tg === 'PRE' ? PRE : FORM).fulfilment = t.dataset.fv;
+        var fb = t.parentNode.nextElementSibling;
+        if (fb && fb.getAttribute('data-fee')) setTimeout(function () { showFee(fb.getAttribute('data-fee')); }, 0);
       }
       [].forEach.call(t.parentNode.children, function (b) { b.classList.toggle('on', b === t); });
       return;

@@ -482,7 +482,7 @@ fillIcons();
     for (var i = 0; i < o.items.length; i++) h += '<div>' + esc(o.items[i].item) + ' · <b>' + esc(qty(o.items[i].qty, o.items[i].unit)) + '</b></div>';
     h += '</div>';
     h += '<span class="tag ' + (paid ? 'paid' : 'due') + '">' + (paid ? '✓ Paid ' + (o.payment === 'Razorpay' ? 'online' : esc(o.payment)) : 'Collect ' + rs(o.total)) + '</span>';
-    h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '' + I('truck') + ' Deliver' : '' + I('walk') + ' Pickup') + '</span>';
+    h += '<span class="tag how">' + (o.fulfilment === 'Delivery' ? '' + I('truck') + ' Deliver' + (o.driverFee ? ' · driver ~₹' + o.driverFee[0] + '–' + o.driverFee[1] + ', customer pays' : '') : '' + I('walk') + ' Pickup') + '</span>';
     if (o.planId) h += '<span class="tag plan">' + I('calendar') + ' Subscription</span>';
     if (o.notes) h += '<div class="note">' + I('note') + ' ' + esc(o.notes) + '</div>';
     h += '<div class="acts">';
