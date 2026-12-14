@@ -1024,6 +1024,7 @@ input:focus, textarea:focus, .field select:focus { outline: none; border-color: 
 .area-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); padding: 11px 13px; font-weight: 600; font-size: 15px; }
 .area-list button:last-child { border-bottom: 0; }
 .area-list button:hover, .area-list button:focus { background: #f3f1ea; outline: none; }
+.area-list .pin { float: right; font-weight: 600; color: var(--muted); font-size: 13.5px; }
 .area-none { padding: 11px 13px; font-size: 14px; color: var(--muted); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .inline { display: flex; gap: 8px; }

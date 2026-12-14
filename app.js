@@ -467,7 +467,7 @@
     var again = function (msg) { btn.disabled = false; btn.textContent = 'Pay ' + rs(subQuote(kind).pay); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
       action: 'startPlan', reqId: PLAN_REQ.id, kind: kind, qty: s.qty, day: s.day, weeks: s.weeks,
-      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, fulfilment: FORM.fulfilment
+      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, fulfilment: FORM.fulfilment
     })]).then(function (res) {
       var r = res[1];
       if (!r.ok) return again(r.error);
@@ -1400,58 +1400,65 @@
   // Area: the customer searches and picks their locality (they can't type their own), so the stock point whose
   // Serves list (Stock Points tab) has it gets the order. Saved with the apartment as "Apartment · Area".
   var AREA_SEP = ' · ';
-  var VIZAG_AREAS = ['Aganampudi', 'Akkayyapalem', 'Akkireddypalem', 'Allipuram', 'Anandapuram', 'Arilova', 'Asilmetta',
-    'Balayya Sastri Layout', 'Beach Road', 'Bheemunipatnam', 'Boyapalem', 'Car Shed Junction', 'Chinagadili', 'Chinamushidiwada',
-    'Chinna Waltair', 'Daba Gardens', 'Dondaparthy', 'Duvvada', 'Dwaraka Nagar', 'Gajuwaka', 'Gnanapuram',
-    'Gopalapatnam', 'Hanumanthawaka', 'Isukathota', 'Jagadamba Junction', 'Kancharapalem', 'Kapuluppada', 'Kirlampudi Layout',
-    'Kommadi', 'Kurmannapalem', 'Lawsons Bay Colony', 'Madhavadhara', 'Madhurawada', 'Maharanipeta', 'Malkapuram', 'Marikavalasa',
-    'Marripalem', 'Midhilapuri VUDA Colony', 'Murali Nagar', 'MVP Colony', 'NAD Junction', 'Narava', 'Old Town', 'Paradesipalem',
-    'Pedagantyada', 'Pedawaltair', 'Pendurthi', 'PM Palem', 'Railway New Colony', 'Ram Nagar', 'Resapuvanipalem', 'Rushikonda',
-    'Sagar Nagar', 'Seethammadhara', 'Seethammapeta', 'Sheela Nagar', 'Shivaji Palem', 'Simhachalam', 'Siripuram', 'Sriharipuram',
-    'Steel Plant / Ukkunagaram', 'Sujatha Nagar', 'Tagarapuvalasa', 'Thatichetlapalem', 'Venkojipalem', 'Vepagunta',
-    'Visalakshi Nagar', 'Waltair Uplands', 'Yendada'];
-  // Built-in localities plus anything the admin typed in a Serves list (e.g. an apartment name), without repeats.
+  // Shown until the shop sends its own list (the Localities tab in the Sheet, where pincodes can be corrected).
+  var VIZAG_AREAS = 'Aganampudi 530053|Akkayyapalem 530016|Akkireddypalem 530029|Allipuram 530004|Anandapuram 531163|Arilova 530040|Asilmetta 530003|' +
+    'Balayya Sastri Layout 530013|Beach Road 530017|Bheemunipatnam 531163|Boyapalem 530048|Car Shed Junction 530048|Chinagadili 530040|' +
+    'Chinamushidiwada 530051|Chinna Waltair 530017|Daba Gardens 530020|Dondaparthy 530016|Duvvada 530046|Dwaraka Nagar 530016|Gajuwaka 530026|' +
+    'Gnanapuram 530004|Gopalapatnam 530027|Hanumanthawaka 530040|Isukathota 530022|Jagadamba Junction 530002|Kancharapalem 530008|' +
+    'Kapuluppada 531163|Kirlampudi Layout 530017|Kommadi 530048|Kurmannapalem 530046|Lawsons Bay Colony 530017|Madhavadhara 530007|' +
+    'Madhurawada 530048|Maharanipeta 530002|Malkapuram 530011|Marikavalasa 530041|Marripalem 530009|Midhilapuri VUDA Colony 530041|' +
+    'Murali Nagar 530007|MVP Colony 530017|NAD Junction 530009|Narava 530027|Old Town 530001|Paradesipalem 530048|Pedagantyada 530044|' +
+    'Pedawaltair 530017|Pendurthi 531173|PM Palem 530041|Railway New Colony 530016|Ram Nagar 530002|Resapuvanipalem 530013|Rushikonda 530045|' +
+    'Sagar Nagar 530045|Seethammadhara 530013|Seethammapeta 530016|Sheela Nagar 530012|Shivaji Palem 530017|Simhachalam 530028|Siripuram 530003|' +
+    'Sriharipuram 530011|Steel Plant / Ukkunagaram 530031|Sujatha Nagar 530051|Tagarapuvalasa 531162|Thatichetlapalem 530016|Venkojipalem 530022|' +
+    'Vepagunta 530047|Visalakshi Nagar 530043|Waltair Uplands 530003|Yendada 530045';
+  // [{ name, pin }]: the shop's localities, plus any place the admin typed in a Serves list, without repeats.
   function areaList() {
-    var seen = {}, out = [];
-    VIZAG_AREAS.concat((CAT && CAT.shop && CAT.shop.areas) || []).forEach(function (a) {
-      var k = String(a).toLowerCase();
-      if (a && !seen[k]) { seen[k] = 1; out.push(a); }
+    var seen = {}, out = [], shop = (CAT && CAT.shop) || {};
+    var base = shop.localities && shop.localities.length ? shop.localities
+      : VIZAG_AREAS.split('|').map(function (x) { var m = x.match(/^(.*) (\d{6})$/); return { name: m[1], pin: m[2] }; });
+    base.concat((shop.areas || []).map(function (a) { return { name: a, pin: '' }; })).forEach(function (a) {
+      var k = String(a.name).toLowerCase();
+      if (a.name && !seen[k]) { seen[k] = 1; out.push(a); }
     });
-    return out.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    return out.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
   }
+  /** The listed locality with this name (any case, a trailing " · pincode" ignored), or null. */
   function areaMatch(area) {
-    var k = String(area || '').toLowerCase();
-    return areaList().filter(function (a) { return a.toLowerCase() === k; })[0] || '';
+    var k = String(area || '').replace(/\s*·\s*\d{6}$/, '').trim().toLowerCase();
+    return areaList().filter(function (a) { return a.name.toLowerCase() === k; })[0] || null;
   }
+  function areaText(a) { return a ? a.name + (a.pin ? AREA_SEP + a.pin : '') : ''; }
   function splitApt(s) {
     s = String(s || '');
     var i = s.lastIndexOf(AREA_SEP);
     if (i >= 0) return { apt: s.slice(0, i), area: s.slice(i + AREA_SEP.length) };
-    var only = areaList().some(function (a) { return a.toLowerCase() === s.toLowerCase(); });   // area picked, apartment left blank
-    return only ? { apt: '', area: s } : { apt: s, area: '' };
+    return areaMatch(s) ? { apt: '', area: s } : { apt: s, area: '' };   // area picked, apartment left blank
   }
   function areaField(p) {
-    var cur = areaMatch(splitApt(ME.apartment).area);
+    var cur = areaMatch(ME.area || splitApt(ME.apartment).area);
     return '<div class="field area-pick"><label for="' + p + '-area">Area / locality</label>' +
-      '<input id="' + p + '-area" autocomplete="off" placeholder="Search your area, e.g. Madhurawada" value="' + esc(cur) + '"' +
-      ' data-picked="' + esc(cur) + '" role="combobox" aria-expanded="false" aria-controls="' + p + '-areas">' +
+      '<input id="' + p + '-area" autocomplete="off" placeholder="Search your area or pincode, e.g. Madhurawada" value="' + esc(areaText(cur)) + '"' +
+      ' data-picked="' + esc(cur ? cur.name : '') + '" role="combobox" aria-expanded="false" aria-controls="' + p + '-areas">' +
       '<div class="area-list" id="' + p + '-areas" role="listbox" hidden></div></div>';
   }
   function setArea(p, area) {
     var el = $(p + '-area');
     if (!el) return;
     var hit = areaMatch(area);
-    el.value = hit; el.setAttribute('data-picked', hit);
+    el.value = areaText(hit); el.setAttribute('data-picked', hit ? hit.name : '');
   }
   function bindArea(p) {
     var el = $(p + '-area'), box = $(p + '-areas');
     if (!el || !box) return;
     var show = function () {
       var q = el.value.trim().toLowerCase();
-      var all = areaList(), hits = !q ? all : all.filter(function (a) { return a.toLowerCase().indexOf(q) >= 0; })
-        .sort(function (a, b) { return (a.toLowerCase().indexOf(q) === 0 ? 0 : 1) - (b.toLowerCase().indexOf(q) === 0 ? 0 : 1); });
-      box.innerHTML = hits.length ? hits.map(function (a) { return '<button type="button" role="option" data-area="' + esc(a) + '">' + esc(a) + '</button>'; }).join('')
-        : '<div class="area-none">No area found. Try another spelling, or call us.</div>';
+      if (el.getAttribute('data-picked')) q = '';   // a place is already picked: show the whole list to change it
+      var all = areaList(), hits = !q ? all : all.filter(function (a) { return a.name.toLowerCase().indexOf(q) >= 0 || (a.pin && a.pin.indexOf(q) === 0); })
+        .sort(function (a, b) { return (a.name.toLowerCase().indexOf(q) === 0 ? 0 : 1) - (b.name.toLowerCase().indexOf(q) === 0 ? 0 : 1); });
+      box.innerHTML = hits.length ? hits.map(function (a) {
+        return '<button type="button" role="option" data-area="' + esc(a.name) + '">' + esc(a.name) + (a.pin ? ' <span class="pin">' + esc(a.pin) + '</span>' : '') + '</button>';
+      }).join('') : '<div class="area-none">No area found. Try another spelling or your pincode, or call us.</div>';
       box.hidden = false; el.setAttribute('aria-expanded', 'true');
     };
     var hide = function () { box.hidden = true; el.setAttribute('aria-expanded', 'false'); };
@@ -1462,7 +1469,7 @@
         hide();
         // left as typed: keep it only if it is exactly a listed area
         var hit = areaMatch(el.value.trim());
-        if (hit) { el.value = hit; el.setAttribute('data-picked', hit); }
+        if (hit) setArea(p, hit.name);
       }, 150);
     });
     el.addEventListener('keydown', function (e) {
@@ -1476,7 +1483,7 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-area]');
       if (!b) return;
-      el.value = b.getAttribute('data-area'); el.setAttribute('data-picked', el.value);
+      setArea(p, b.getAttribute('data-area'));
       hide(); el.blur();
     });
   }
@@ -1496,7 +1503,7 @@
           $(p + '-flat').value = r.customer.flat;
           var sa = splitApt(r.customer.apartment);
           $(p + '-apt').value = sa.apt;
-          setArea(p, sa.area);
+          setArea(p, r.customer.area || sa.area);
           var li = $(p + '-loc');
           if (li && r.customer.hasLocation && !li.value.trim()) {   // the shop has their pin; it isn't shown here
             li.setAttribute('data-saved', '1');
@@ -1521,7 +1528,10 @@
     if (!c.name) return toast('Please enter your name.', true), null;
     if (!c.flat) return toast('Please enter your flat number.', true), null;
     if (ael && !area) { ael.focus(); return toast('Please pick your area from the list.', true), null; }
-    if (area) c.apartment = (c.apartment ? c.apartment + AREA_SEP : '') + area;
+    if (area) {   // kept on its own (Area / Pincode columns) and with the apartment, which decides the stock point
+      c.area = area.name; c.pincode = area.pin || '';
+      c.apartment = (c.apartment ? c.apartment + AREA_SEP : '') + area.name;
+    }
     var lel = $(p + '-loc'), loc = lel ? lel.value.trim() : '';
     if (loc && !locLink(loc)) { lel.focus(); return toast('That isn\'t a Google Maps link. Tap "Use my current location", or copy the link from Google Maps → Share.', true), null; }
     if (lel && !loc && !lel.getAttribute('data-saved') && custFulfilment(p) === 'Delivery') {
@@ -1529,7 +1539,7 @@
       return toast('For delivery, please tap "Use my current location" or paste a Google Maps link, so we can find your house.', true), null;
     }
     c.location = loc;   // blank = the shop uses the one saved from last time
-    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: loc || ME.location || '' };
+    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, area: c.area || '', location: loc || ME.location || '' };
     store('sf_me', ME);
     return c;
   }
@@ -1631,7 +1641,7 @@
     // Same code on a retry, so the shop never creates the order twice.
     FORM.reqId = FORM.reqId || newReqId();
     apiPost({
-      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
+      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     }).then(function (r) {
@@ -1702,7 +1712,7 @@
     FORM.notes = $('bk-notes').value.trim();
     FORM.reqId = FORM.reqId || newReqId();
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
+      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     })]).then(function (res) {
@@ -1843,7 +1853,7 @@
     btn.textContent = 'Reserving…';
     if (PRE.reqKg !== kg) { PRE.reqId = newReqId(); PRE.reqKg = kg; }
     apiPost({
-      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
+      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     }).then(function (r) {
       if (!r.ok) {
@@ -1878,7 +1888,7 @@
     btn.textContent = 'Opening secure payment…';
     var again = function (msg) { btn.disabled = false; btn.textContent = preLabel(); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
+      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     })]).then(function (res) {
       var r = res[1];
