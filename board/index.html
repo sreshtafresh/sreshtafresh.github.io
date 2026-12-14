@@ -193,6 +193,16 @@
       <button class="b-done" id="qrClose">Done</button>
     </div>
   </div>
+  <!-- the customer's map pin as a QR: scan with a phone to open it in Google Maps -->
+  <div class="cover dim hidden" id="mapCover">
+    <div class="qrbox">
+      <h2 id="mapWho">Location</h2>
+      <div class="qrsub" id="mapAddr"></div>
+      <div class="qr" id="mapImg"></div>
+      <div class="qrhint">Scan with your phone camera to open it in Google Maps</div>
+      <button class="b-done" id="mapClose">Done</button>
+    </div>
+  </div>
   <!-- amount pad before the QR -->
   <div class="cover dim hidden" id="amtCover">
     <div class="amtbox">
@@ -237,7 +247,8 @@ var ICONS = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
   bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
-  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>'
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>',
+  pin: '<path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'
 };
 function I(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
 /** Static icons in the page: <span data-i="home"></span> */
@@ -481,6 +492,7 @@ fillIcons();
       '<button class="b-done" data-do="complete" data-pay="PhonePe" data-id="' + esc(o.id) + '">Paid · PhonePe</button>' +
       '<button class="b-alt" data-do="complete" data-pay="Pending" data-id="' + esc(o.id) + '">Not paid yet</button>';
     if (!paid) h += '<button class="b-qr" data-do="qr" data-id="' + esc(o.id) + '">▦ QR ' + rs(o.total) + '</button>';   // scan-to-pay for this order
+    if (o.location && o.fulfilment === 'Delivery') h += '<button class="b-qr" data-do="map" data-id="' + esc(o.id) + '">' + I('pin') + ' Map</button>';   // the customer's pin, as a QR for a phone
     return h + '</div></div>';
   }
   function render() {
@@ -516,6 +528,7 @@ fillIcons();
     for (var i = 0; i < DATA.orders.length; i++) if (DATA.orders[i].id === id) o = DATA.orders[i];
     if (!o) return;
     if (step === 'qr') return qrFor(o.total);
+    if (step === 'map') return showMap(o);
     if (step === 'pack') return act(o, 'pack', '');
     var txt = 'Hand over ' + o.name + '\'s order' + (pay === 'Cash' || pay === 'PhonePe' ? ', paid ' + rs(o.total) + ' by ' + pay + '?' : o.payment === 'Pending' ? ', not paid yet?' : '?');
     ask(txt, function () { act(o, 'complete', pay); });
@@ -596,6 +609,20 @@ fillIcons();
     }
     $('qrCover').className = 'cover dim';
   }
+  function showMap(o) {
+    $('mapWho').textContent = o.name + (o.flat ? ' · ' + o.flat : '');
+    $('mapAddr').textContent = o.apartment || '';
+    if (!window.qrcode) $('mapImg').innerHTML = '<div class="empty" style="color:#55635a">The QR maker didn\'t load. Check the internet.</div>';
+    else {
+      var qr = qrcode(0, 'M');
+      qr.addData(o.location);
+      qr.make();
+      var cell = Math.max(3, Math.floor(280 / (qr.getModuleCount() + 4)));   // whole pixels per square: sharp, no blur
+      $('mapImg').innerHTML = qr.createImgTag(cell, cell * 2, 'Map location QR');
+    }
+    $('mapCover').className = 'cover dim';
+  }
+  $('mapClose').onclick = function () { $('mapCover').className = 'cover dim hidden'; };
   // the amount pad
   var AMT = '';
   (function buildAmtPad() {

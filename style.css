@@ -1013,6 +1013,12 @@ input, textarea, .field select {
 }
 input:focus, textarea:focus, .field select:focus { outline: none; border-color: var(--ink); }
 .field { margin-bottom: 12px; }
+.loc .opt { font-weight: 600; }
+.loc-btn { display: block; width: 100%; margin-bottom: 8px; padding: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 15px; }
+.loc-btn:disabled { opacity: .6; cursor: wait; }
+.loc .hint a { color: var(--green); font-weight: 700; }
+.loc .hint .ok { color: var(--green); font-weight: 700; }
+.loc .hint .bad { color: #b3261e; font-weight: 600; }
 .area-list { margin-top: 4px; max-height: 220px; overflow-y: auto; border: 2px solid var(--ink); border-radius: 4px; background: #fff; -webkit-overflow-scrolling: touch; }
 .area-list[hidden] { display: none; }
 .area-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--ink); padding: 11px 13px; font-weight: 600; font-size: 15px; }

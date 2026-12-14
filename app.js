@@ -467,7 +467,7 @@
     var again = function (msg) { btn.disabled = false; btn.textContent = 'Pay ' + rs(subQuote(kind).pay); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
       action: 'startPlan', reqId: PLAN_REQ.id, kind: kind, qty: s.qty, day: s.day, weeks: s.weeks,
-      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, fulfilment: FORM.fulfilment
+      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, fulfilment: FORM.fulfilment
     })]).then(function (res) {
       var r = res[1];
       if (!r.ok) return again(r.error);
@@ -1335,10 +1335,68 @@
     return '<div class="field"><label for="' + p + '-phone">Phone number</label><input id="' + p + '-phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile" value="' + esc(ME.phone || '') + '">' +
       '<div class="hint" id="' + p + '-hint"></div></div>' +
       '<div class="field"><label for="' + p + '-name">Name</label><input id="' + p + '-name" autocomplete="name" value="' + esc(ME.name || '') + '"></div>' +
-      '<div class="row2"><div class="field"><label for="' + p + '-flat">Flat no.</label><input id="' + p + '-flat" value="' + esc(ME.flat || '') + '"></div>' +
-      '<div class="field"><label for="' + p + '-apt">Apartment / block</label><input id="' + p + '-apt" value="' + esc(splitApt(ME.apartment).apt) + '"></div></div>' +
-      areaField(p);
+      '<div class="row2"><div class="field"><label for="' + p + '-flat">Flat / door no.</label><input id="' + p + '-flat" value="' + esc(ME.flat || '') + '"></div>' +
+      '<div class="field"><label for="' + p + '-apt">Apartment / street</label><input id="' + p + '-apt" value="' + esc(splitApt(ME.apartment).apt) + '"></div></div>' +
+      areaField(p) + locField(p);
   }
+  // ---------- map location: a pin from the phone's GPS, or a link shared from Google Maps ----------
+  // Remembered on this device (ME.location) and by the shop (it is never sent back to the website: only "you have one").
+  var LOC_GOOD = 50;   // metres: a pin less accurate than this asks for GPS or a Maps link instead
+  function locField(p) {
+    return '<div class="field loc"><label for="' + p + '-loc">Your house on the map <span class="opt">(needed for delivery)</span></label>' +
+      '<button type="button" class="loc-btn" id="' + p + '-locbtn">📍 Use my current location</button>' +
+      '<input id="' + p + '-loc" autocomplete="off" placeholder="…or paste a Google Maps link" value="' + esc(ME.location || '') + '">' +
+      '<div class="hint" id="' + p + '-lochint">' + locHint(ME.location) + '</div></div>';
+  }
+  function locLink(v) {
+    var m = String(v || '').match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
+    if (m) return 'https://www.google.com/maps?q=' + m[1] + ',' + m[2];
+    var u = (String(v || '').match(/https?:\/\/\S+/) || [''])[0];
+    return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)[\/?]/i.test(u) ? u : '';
+  }
+  function locHint(v, acc) {
+    var link = locLink(v);
+    if (!v) return 'At home? Tap the button. Not at home? In Google Maps, press and hold on your house → Share → Copy link, and paste it here.';
+    if (!link) return '<span class="bad">That isn\'t a Google Maps link. Copy it from Google Maps → Share.</span>';
+    return '<span class="ok">✓ Location ' + (acc ? 'pinned (accurate to about ' + Math.round(acc) + ' m)' : 'saved') + '</span> · <a href="' + esc(link) + '" target="_blank" rel="noopener">Check on map</a>';
+  }
+  function bindLoc(p) {
+    var btn = $(p + '-locbtn'), inp = $(p + '-loc'), hint = $(p + '-lochint');
+    if (!btn) return;
+    inp.addEventListener('input', function () { inp.removeAttribute('data-saved'); hint.innerHTML = locHint(inp.value.trim()); });
+    btn.addEventListener('click', function () {
+      if (!navigator.geolocation) { hint.innerHTML = '<span class="bad">This browser can\'t share location. Paste a Google Maps link instead.</span>'; return; }
+      btn.disabled = true; btn.textContent = 'Finding you…';
+      var best = null, watch = null, done = false;
+      var finish = function () {
+        if (done) return;
+        done = true;
+        if (watch !== null) navigator.geolocation.clearWatch(watch);
+        btn.disabled = false; btn.textContent = '📍 Use my current location';
+        if (!best) return;
+        var c = best.coords;
+        inp.value = c.latitude.toFixed(6) + ',' + c.longitude.toFixed(6);
+        inp.removeAttribute('data-saved');
+        hint.innerHTML = locHint(inp.value, c.accuracy) + (c.accuracy > LOC_GOOD
+          ? '<br><span class="bad">That\'s not very exact. Turn on GPS / "Precise location" and tap again, or paste a Google Maps link.</span>' : '');
+      };
+      // keep the best of several readings for up to 12 s; stop early once it's within 20 m
+      watch = navigator.geolocation.watchPosition(function (pos) {
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (pos.coords.accuracy <= 20) finish();
+      }, function (err) {
+        if (best) return finish();
+        done = true;
+        if (watch !== null) navigator.geolocation.clearWatch(watch);
+        btn.disabled = false; btn.textContent = '📍 Use my current location';
+        hint.innerHTML = '<span class="bad">' + (err.code === 1
+          ? 'Location is blocked. Allow location for this site in your browser settings, or paste a Google Maps link.'
+          : 'Couldn\'t find your location. Try again near a window, or paste a Google Maps link.') + '</span>';
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      setTimeout(finish, 12000);
+    });
+  }
+  function custFulfilment(p) { return p === 'pr' ? PRE.fulfilment : FORM.fulfilment; }
   // Area: the customer searches and picks their locality (they can't type their own), so the stock point whose
   // Serves list (Stock Points tab) has it gets the order. Saved with the apartment as "Apartment · Area".
   var AREA_SEP = ' · ';
@@ -1424,6 +1482,7 @@
   }
   function bindCust(p) {
     bindArea(p);
+    bindLoc(p);
     var el = $(p + '-phone');
     el.addEventListener('input', function () {
       var ph = phone10(el.value), hint = $(p + '-hint');
@@ -1438,6 +1497,11 @@
           var sa = splitApt(r.customer.apartment);
           $(p + '-apt').value = sa.apt;
           setArea(p, sa.area);
+          var li = $(p + '-loc');
+          if (li && r.customer.hasLocation && !li.value.trim()) {   // the shop has their pin; it isn't shown here
+            li.setAttribute('data-saved', '1');
+            $(p + '-lochint').innerHTML = '<span class="ok">✓ We have your location from last time.</span> Tap the button or paste a link only if you\'ve moved.';
+          }
           hint.textContent = '✓ Welcome back, ' + r.customer.name.split(' ')[0] + '!';
           hint.className = 'hint ok';
         } else {
@@ -1458,7 +1522,14 @@
     if (!c.flat) return toast('Please enter your flat number.', true), null;
     if (ael && !area) { ael.focus(); return toast('Please pick your area from the list.', true), null; }
     if (area) c.apartment = (c.apartment ? c.apartment + AREA_SEP : '') + area;
-    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment };
+    var lel = $(p + '-loc'), loc = lel ? lel.value.trim() : '';
+    if (loc && !locLink(loc)) { lel.focus(); return toast('That isn\'t a Google Maps link. Tap "Use my current location", or copy the link from Google Maps → Share.', true), null; }
+    if (lel && !loc && !lel.getAttribute('data-saved') && custFulfilment(p) === 'Delivery') {
+      lel.focus();
+      return toast('For delivery, please tap "Use my current location" or paste a Google Maps link, so we can find your house.', true), null;
+    }
+    c.location = loc;   // blank = the shop uses the one saved from last time
+    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: loc || ME.location || '' };
     store('sf_me', ME);
     return c;
   }
@@ -1563,7 +1634,7 @@
     // Same code on a retry, so the shop never creates the order twice.
     FORM.reqId = FORM.reqId || newReqId();
     apiPost({
-      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment,
+      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     }).then(function (r) {
@@ -1634,7 +1705,7 @@
     FORM.notes = $('bk-notes').value.trim();
     FORM.reqId = FORM.reqId || newReqId();
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment,
+      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     })]).then(function (res) {
@@ -1777,7 +1848,7 @@
     btn.textContent = 'Reserving…';
     if (PRE.reqKg !== kg) { PRE.reqId = newReqId(); PRE.reqKg = kg; }
     apiPost({
-      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment,
+      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     }).then(function (r) {
       if (!r.ok) {
@@ -1812,7 +1883,7 @@
     btn.textContent = 'Opening secure payment…';
     var again = function (msg) { btn.disabled = false; btn.textContent = preLabel(); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment,
+      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     })]).then(function (res) {
       var r = res[1];
