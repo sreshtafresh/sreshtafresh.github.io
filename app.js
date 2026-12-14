@@ -1201,8 +1201,8 @@
       '</div></div>';
   }
 
-  function stepper(it, qty, light) {
-    return '<div class="stepper' + (light ? ' light' : '') + '"><button data-act="dec" aria-label="Less">−</button>' +
+  function stepper(it, qty, light, noDec) {   // noDec: the basket, where a bin button removes the item instead
+    return '<div class="stepper' + (light ? ' light' : '') + (noDec ? ' nodec' : '') + '">' + (noDec ? '' : '<button data-act="dec" aria-label="Less">−</button>') +
       '<input type="number" inputmode="decimal" step="' + it.step + '" min="0" value="' + qty + '" data-act="qty" aria-label="Quantity">' +
       '<span class="u">' + esc(it.unit) + '</span><button data-act="inc" aria-label="More">+</button></div>';
   }
@@ -1594,7 +1594,9 @@
       var it = itemByKey(k);
       return '<div class="line" data-key="' + esc(k) + '"><div class="grow"><div class="name">' + esc(it.item) + '</div><div class="price">' +
         rs(it.price) + (it.mrp > it.price ? ' <s class="mrp">' + rs(it.mrp) + '</s>' : '') + ' / ' + (it.unit === 'pcs' ? 'piece' : it.unit) + ' · ' + q(it.left) + ' left</div></div>' +
-        stepper(it, CART[k], true) + '<div class="amt">' + rs(r2(CART[k] * it.price)) + '</div></div>';
+        stepper(it, CART[k], true, true) + '<div class="amt">' + rs(r2(CART[k] * it.price)) + '</div>' +
+        '<button class="bin" data-act="rm" aria-label="Remove ' + esc(it.item) + ' from the basket" title="Remove">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>';
     }).join('') +
       (FORM.coupon ? '<div class="sub-line"><span>Items</span><span>' + rs(cartTotal()) + '</span></div>' +
         '<div class="sub-line cp-off"><span>Coupon ' + esc(FORM.coupon.code) + ' (' + FORM.coupon.pct + '% off)' +
@@ -2785,6 +2787,7 @@
     else if (act === 'shopAll') $('view-shop').scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (act === 'basket') openBasket();
     else if (act === 'inc') { var a = itemByKey(key); if (a) setQty(key, (CART[key] || 0) + basketStep(a)); }
+    else if (act === 'rm') setQty(key, 0);
     else if (act === 'dec') { var b = itemByKey(key); if (b) setQty(key, (CART[key] || 0) - basketStep(b)); }
     else if (act === 'close') closeSheet();
     else if (act === 'coupon') applyCoupon(t);

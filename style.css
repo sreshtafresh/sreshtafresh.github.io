@@ -994,6 +994,10 @@ main.app-main { max-width: none; padding: 0; }
 .line .name { font-size: 15.5px; margin: 0; }
 .line .price { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; display: block; }
 .line .stepper { width: 132px; flex: none; margin: 0; }
+.line .stepper.nodec { width: 104px; padding-left: 6px; }
+.line .bin { flex: none; width: 40px; height: 40px; border: 2px solid var(--line); border-radius: 4px; background: #fff; color: #b3261e; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.line .bin svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.line .bin:hover { border-color: #b3261e; background: #fdecea; }
 .line .amt { width: 66px; text-align: right; font-weight: 800; flex: none; }
 .total { display: flex; justify-content: space-between; font-size: 21px; font-weight: 900; padding-top: 12px; border-top: 2px dashed var(--line); margin-top: 6px; }
 /* coupon in the basket: items, the coupon's discount, then the total; or a box to type a code */
@@ -1080,6 +1084,9 @@ input:focus, textarea:focus, .field select:focus { outline: none; border-color: 
 
 @media (max-width: 380px) {
   .line .stepper { width: 116px; }
+  .line .stepper.nodec { width: 94px; }
+  .line .amt { width: 54px; }
+  .line { gap: 8px; }
 }
 
 /* ---------- banner slideshow ---------- */
