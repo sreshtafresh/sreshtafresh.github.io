@@ -1542,21 +1542,17 @@
   }
 
   // ---------- payment choice ----------
-  function onlinePay() { return !!(CAT && CAT.shop.razorpay) && FORM.pay === 'Online'; }
+  function onlinePay() { return !!(CAT && CAT.shop.razorpay); }   // every order is paid online (no pay on delivery)
   function payInfoTxt() {
     return onlinePay() ? '💳 Pay securely now with UPI, card or net banking (Razorpay). Your items are held for ' +
       ((CAT && CAT.shop.holdMinutes) || 5) + ' minutes while you pay.'
-      : '💵 No payment now. Pay by Cash or PhonePe when you receive your order.';
+      : 'Online payment isn\'t available right now, so we can\'t take orders here. Please call us' + (CAT && CAT.shop.phone ? ' on ' + CAT.shop.phone : '') + '.';
   }
   function payToggle() {
     if (!(CAT && CAT.shop.razorpay)) return '';
-    return '<label>How would you like to pay?</label><div class="toggle" data-tg="PAY">' +
-      [['Online', '💳 Pay now'], ['Delivery', '💵 Pay on delivery']].map(function (o) {
-        return '<button type="button" data-fv="' + o[0] + '" class="' + (FORM.pay === o[0] ? 'on' : '') + '">' + o[1] + '</button>';
-      }).join('') + '</div>' +
-      (CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '');
+    return (CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '');
   }
-  function placeLabel() { return (onlinePay() ? 'Pay ' : 'Place order · ') + rs(payTotal()); }
+  function placeLabel() { return onlinePay() ? 'Pay now' : 'Online payment unavailable'; }
 
   function openBasket() {
     sheetMode = 'basket';
@@ -1628,6 +1624,7 @@
     var btn = $('placeBtn');
     if (btn.disabled) return;
     if (onlinePay()) return payOnline(c, keys, btn);
+    return toast(payInfoTxt(), true);
     btn.disabled = true;
     btn.textContent = 'Placing your order…';
     $('bk-err').innerHTML = '';
@@ -1779,7 +1776,7 @@
       }).catch(function () { /* keep the basket as it is */ }).then(function () {
         PAYING = false;
         clampCart(true);
-        basketError('Payment not completed. Your basket is still here. Try again, or choose <b>Pay on delivery</b>.');
+        basketError('Payment not completed. Your basket is still here. Tap <b>Pay now</b> to try again.');
         renderBasketLines();
         if (CAT) renderGrid();
       });
@@ -1794,12 +1791,12 @@
   // Priced by the reserved weight (kg × the per-kg price): pay now online, or pay when you receive it.
   function prePrice() { return (CAT && CAT.chicken && CAT.chicken.lastPrice) || 0; }
   function canPayPre() { return !!(CAT && CAT.shop.razorpay) && prePrice() > 0; }
-  function preOnline() { return canPayPre() && PRE.pay === 'Online'; }
+  function preOnline() { return canPayPre(); }   // reservations are paid online (no pay on delivery)
   function preTotal() { return Math.round(PRE.kg * prePrice()); }
-  function preLabel() { return preOnline() ? 'Pay ' + rs(preTotal()) + ' & reserve' : 'Reserve chicken'; }
+  function preLabel() { return preOnline() ? 'Pay now' : 'Online payment unavailable'; }
   function preInfoTxt() {
     return preOnline() ? '💳 Pay securely now (UPI, card or net banking). We hand over exactly ' + q(PRE.kg) + ' kg on Sunday. Paid reservations can\'t be cancelled.'
-      : '💵 No payment now. Pay by Cash or PhonePe when you receive it.';
+      : 'Online payment isn\'t available right now. Please call us' + (CAT && CAT.shop.phone ? ' on ' + CAT.shop.phone : '') + ' to reserve.';
   }
   function preRefresh() {
     if ($('pr-total')) $('pr-total').textContent = prePrice() ? rs(preTotal()) : 'By weight';
@@ -1818,10 +1815,7 @@
       '<div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('pr') +
       '<label>Pickup or delivery?</label>' + toggle('PRE') +
-      (canPayPre() ? '<label>How would you like to pay?</label><div class="toggle" data-tg="PREPAY">' +
-        [['Online', '💳 Pay now'], ['Delivery', '💵 Pay on delivery']].map(function (o) {
-          return '<button type="button" data-fv="' + o[0] + '" class="' + (PRE.pay === o[0] ? 'on' : '') + '">' + o[1] + '</button>';
-        }).join('') + '</div>' + (CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '') : '') +
+      (canPayPre() && CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '') +
       '<div class="hint" id="pr-payinfo" style="margin:0 0 12px"></div>' +
       '<div class="field" style="margin:0"><label for="pr-notes">Note (optional)</label><input id="pr-notes" maxlength="200" placeholder="e.g. curry cut"></div></div>' +
       '<div id="pr-err"></div><button class="btn gold big wide" id="preBtn" data-act="preSubmit"></button>');
@@ -1844,6 +1838,7 @@
     if (btn.disabled) return;
     PRE.kg = kg;
     if (preOnline()) return payPre(c, kg, btn);
+    return toast(preInfoTxt(), true);
     btn.disabled = true;
     btn.textContent = 'Reserving…';
     if (PRE.reqKg !== kg) { PRE.reqId = newReqId(); PRE.reqKg = kg; }
@@ -1894,7 +1889,7 @@
         name: shop().name || 'Sreshta Fresh', description: 'Country chicken ' + q(r.pay.kg) + ' kg',
         prefill: { name: c.name, contact: '+91' + c.phone }, notes: { shop_preorder: r.pay.preId }, theme: { color: '#015c30' },
         handler: function (resp) { finished = true; confirmPre(r.pay, resp, 0); },
-        modal: { confirm_close: true, ondismiss: function () { if (!finished) again('Payment not completed, so the chicken isn\'t reserved yet. You can try again, or choose Pay on delivery.'); } }
+        modal: { confirm_close: true, ondismiss: function () { if (!finished) again('Payment not completed, so the chicken isn\'t reserved yet. Tap Pay now to try again.'); } }
       });
       rz.on('payment.failed', function (resp) {
         toast('Payment failed: ' + ((resp.error && resp.error.description) || 'please try again') + '. You can try again in the same window.', true);
