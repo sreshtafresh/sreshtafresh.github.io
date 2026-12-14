@@ -504,7 +504,7 @@
     var again = function (msg) { btn.disabled = false; btn.innerHTML = 'Pay ' + rs(subQuote(kind).pay) + ' &amp; subscribe'; if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
       action: 'startPlan', reqId: PLAN_REQ.id, kind: kind, qty: s.qty, day: s.day, billing: s.billing, payMode: SUB_PM, email: email,
-      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, fulfilment: FORM.fulfilment
+      phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp, fulfilment: FORM.fulfilment
     })]).then(function (res) {
       var r = res[1];
       if (!r.ok) return again(r.error);
@@ -1378,7 +1378,12 @@
       '<div class="field"><label for="' + p + '-name">Name</label><input id="' + p + '-name" autocomplete="name" value="' + esc(ME.name || '') + '"></div>' +
       '<div class="row2"><div class="field"><label for="' + p + '-flat">Flat / door no.</label><input id="' + p + '-flat" value="' + esc(ME.flat || '') + '"></div>' +
       '<div class="field"><label for="' + p + '-apt">Apartment / street</label><input id="' + p + '-apt" value="' + esc(splitApt(ME.apartment).apt) + '"></div></div>' +
-      areaField(p) + locField(p);
+      areaField(p) + locField(p) + waField(p);
+  }
+  /** Permission for order updates on WhatsApp (ticked unless they said no before). */
+  function waField(p) {
+    return '<label class="wa-opt"><input type="checkbox" id="' + p + '-wa"' + (ME.whatsapp === false ? '' : ' checked') + '>' +
+      '<span>Send me order updates on WhatsApp <small>(order received, packed, subscription bills). Untick to stop.</small></span></label>';
   }
   // ---------- map location: a pin from the phone's GPS, or a link shared from Google Maps ----------
   // Remembered on this device (ME.location) and by the shop (it is never sent back to the website: only "you have one").
@@ -1547,6 +1552,7 @@
           var sa = splitApt(r.customer.apartment);
           $(p + '-apt').value = sa.apt;
           setArea(p, r.customer.area || sa.area);
+          if ($(p + '-wa') && r.customer.whatsapp) $(p + '-wa').checked = r.customer.whatsapp !== 'No';
           var li = $(p + '-loc');
           if (li && r.customer.hasLocation && !li.value.trim()) {   // the shop has their pin; it isn't shown here
             li.setAttribute('data-saved', '1');
@@ -1582,7 +1588,9 @@
       return toast('For delivery, please tap "Use my current location" or paste a Google Maps link, so we can find your house.', true), null;
     }
     c.location = loc;   // blank = the shop uses the one saved from last time
-    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, area: c.area || '', location: loc || ME.location || '' };
+    var wel = $(p + '-wa');
+    if (wel) c.whatsapp = !!wel.checked;
+    ME = { phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, area: c.area || '', location: loc || ME.location || '', whatsapp: c.whatsapp === undefined ? ME.whatsapp : c.whatsapp };
     store('sf_me', ME);
     return c;
   }
@@ -1704,7 +1712,7 @@
     // Same code on a retry, so the shop never creates the order twice.
     FORM.reqId = FORM.reqId || newReqId();
     apiPost({
-      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
+      action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     }).then(function (r) {
@@ -1775,7 +1783,7 @@
     FORM.notes = $('bk-notes').value.trim();
     FORM.reqId = FORM.reqId || newReqId();
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
+      action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
       fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     })]).then(function (res) {
@@ -1916,7 +1924,7 @@
     btn.textContent = 'Reserving…';
     if (PRE.reqKg !== kg) { PRE.reqId = newReqId(); PRE.reqKg = kg; }
     apiPost({
-      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
+      action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     }).then(function (r) {
       if (!r.ok) {
@@ -1951,7 +1959,7 @@
     btn.textContent = 'Opening secure payment…';
     var again = function (msg) { btn.disabled = false; btn.textContent = preLabel(); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
-      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode,
+      action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
       kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
     })]).then(function (res) {
       var r = res[1];

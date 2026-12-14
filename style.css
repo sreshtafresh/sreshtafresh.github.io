@@ -1020,6 +1020,10 @@ input, textarea, .field select {
 input:focus, textarea:focus, .field select:focus { outline: none; border-color: var(--ink); }
 .field { margin-bottom: 12px; }
 .loc .opt, .field .opt { font-weight: 600; color: var(--muted); }
+/* "Send me order updates on WhatsApp" tick box */
+.wa-opt { display: flex; gap: 10px; align-items: flex-start; margin: 2px 0 14px; font-weight: 700; font-size: 14px; color: var(--ink); cursor: pointer; }
+.wa-opt input { width: 20px; height: 20px; padding: 0; flex: none; margin: 1px 0 0; accent-color: var(--green); }
+.wa-opt small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 /* delivery charge (paid to the Rapido / Uber driver), under Pickup / Delivery */
 .dlv-fee { margin: -4px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--gold-l); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 .dlv-fee b { color: var(--ink); }
