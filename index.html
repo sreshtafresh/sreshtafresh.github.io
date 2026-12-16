@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <!-- ?v= is bumped on every update so browsers fetch the new file instead of an old saved copy -->
   <link rel="preload" as="image" href="images/hero-fields.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20261217a">
+  <link rel="stylesheet" href="style.css?v=20261217b">
 </head>
 <body>
   <!-- Header floats over the page: clear over the hero photo, then takes on the colour of the section beneath
@@ -50,8 +50,8 @@
         <h1 data-edit="hero.title">Fresh from our farm <em>to your family</em></h1>
         <p data-edit="hero.text">Naturally grown veggies, flowers, country eggs and country chicken, picked on our farm and brought to MK Gold Coast and nearby homes in Yendada.</p>
         <ul class="hero-points">
-          <li data-edit="hero.point1">🌱 Zero pesticides</li>
-          <li data-edit="hero.point2">🧺 Harvested fresh</li>
+          <li><span data-i="sprout"></span><span data-edit="hero.point1">Zero pesticides</span></li>
+          <li><span data-i="basket"></span><span data-edit="hero.point2">Harvested fresh</span></li>
         </ul>
         <button class="btn gold big" data-act="shopAll" data-edit="hero.button">Shop all produce ↓</button>
       </div>
@@ -68,7 +68,7 @@
     <div class="spot" id="spot">
       <div class="sp-txt">
         <div class="sec-kicker">Veggies · Know your farm</div>
-        <div class="sp-swap" id="spSwap"><div class="fs-empty">Fresh vegetables are on their way. Check back soon 🌱</div></div>
+        <div class="sp-swap" id="spSwap"><div class="fs-empty">Fresh vegetables are on their way. Check back soon.</div></div>
         <div class="sp-thumbs" id="spThumbs" aria-label="More vegetables"></div>
         <button class="sp-all" data-cat="Veggies" data-promo="1">See all vegetables →</button>
       </div>
@@ -208,7 +208,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
-  <script src="config.js?v=20261217a"></script>
-  <script src="app.js?v=20261217a"></script>
+  <script src="config.js?v=20261217b"></script>
+  <script src="app.js?v=20261217b"></script>
 </body>
 </html>
