@@ -468,8 +468,8 @@
       '<div class="hint" style="margin:4px 0 0">First delivery ' + fmtD(qt.first) + ' · continues until you cancel · each bill uses our shop price at the time' +
       (qt.off ? ' less your ' + qt.off + '%' : '') + '. If the price goes up we tell you why, and you choose whether to continue.</div>' +
       '<div class="total"><span>Pay now (' + (monthly ? 'first 4 deliveries' : 'first delivery') + ')</span><span>' + rs(qt.pay) + '</span></div></div>' +
+      '<div class="card fulfil-card"><h3 style="margin-bottom:10px">Pickup or delivery?</h3>' + toggle('FORM', 'sb') + '</div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('sb') +
-      '<label>Pickup or delivery?</label>' + toggle('FORM', 'sb') +
       '<div class="field"><label for="sbEmail">Email <span class="opt" id="sbEmailOpt">' + (SUB_PM === 'Autopay' ? '(needed for UPI Autopay)' : '(optional, for bill reminders)') + '</span></label>' +
       '<input id="sbEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com" value="' + esc(email) + '"></div></div>' +
       '<div class="card"><h3 style="margin-bottom:10px">How do you want to pay the bills after this?</h3>' +
@@ -1617,7 +1617,7 @@
     box.hidden = false;
     box.innerHTML = '🛵 <b>Delivery charge' + (f ? ': about ' + feeTxt(f) : '') + '</b>' + (p === 'sb' ? ' for each delivery' : '') +
       '. You pay it to the driver (Rapido / Uber) when your order arrives; it isn\'t part of this bill.' +
-      (!a ? ' <span class="muted">Pick your area above to see the usual charge.</span>' : !f ? ' <span class="muted">It\'s the driver\'s usual fare to ' + esc(a.name) + '.</span>' : '');
+      (!a ? ' <span class="muted">Pick your area below to see the usual charge.</span>' : !f ? ' <span class="muted">It\'s the driver\'s usual fare to ' + esc(a.name) + '.</span>' : '');
   }
 
   // ---------- payment choice ----------
@@ -1637,8 +1637,8 @@
     sheetMode = 'basket';
     showSheet('<div class="sheet-head"><h2>Your basket</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card" id="bk-lines"></div>' +
+      '<div class="card fulfil-card"><h3 style="margin-bottom:10px">Pickup or delivery?</h3>' + toggle('FORM', 'bk') + '</div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('bk') +
-      '<label>Pickup or delivery?</label>' + toggle('FORM', 'bk') +
       '<div class="field"><label for="bk-notes">Note for us (optional)</label><input id="bk-notes" maxlength="200" value="' + esc(FORM.notes) + '" placeholder="e.g. please call before coming"></div>' +
       payToggle() + '</div>' +
       '<div class="payinfo" id="bk-payinfo">' + payInfoTxt() + '</div>' +
@@ -1894,8 +1894,8 @@
       '<label>How much?</label><div class="stepper light" style="max-width:220px"><button data-act="pdec">−</button>' +
       '<input id="pr-kg" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + PRE.kg + '"><span class="u">kg</span><button data-act="pinc">+</button></div>' +
       '<div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
+      '<div class="card fulfil-card"><h3 style="margin-bottom:10px">Pickup or delivery?</h3>' + toggle('PRE', 'pr') + '</div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('pr') +
-      '<label>Pickup or delivery?</label>' + toggle('PRE', 'pr') +
       (canPayPre() && CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">🧪 Test mode: no real money is taken.</div>' : '') +
       '<div class="hint" id="pr-payinfo" style="margin:0 0 12px"></div>' +
       '<div class="field" style="margin:0"><label for="pr-notes">Note (optional)</label><input id="pr-notes" maxlength="200" placeholder="e.g. curry cut"></div></div>' +

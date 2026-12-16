@@ -1027,6 +1027,8 @@ input:focus, textarea:focus, .field select:focus { outline: none; border-color: 
 /* delivery charge (paid to the Rapido / Uber driver), under Pickup / Delivery */
 .dlv-fee { margin: -4px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--gold-l); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 .dlv-fee b { color: var(--ink); }
+.fulfil-card .toggle { margin-bottom: 0; }
+.fulfil-card .dlv-fee { margin: 12px 0 0; }
 .dlv-fee .muted { color: var(--muted); }
 .loc-btn { display: block; width: 100%; margin-bottom: 8px; padding: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 15px; }
 .loc-btn:disabled { opacity: .6; cursor: wait; }
