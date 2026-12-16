@@ -11,39 +11,17 @@
   var CHICKEN = 'Country Chicken';
   var CATS = [['all', 'All', 'Shop Farm Fresh'], ['Veggies', 'Veggies', 'Shop Veggies'], ['Flowers', 'Flowers', 'Shop Flowers'],
     ['Eggs', 'Eggs', 'Shop Country Eggs'], [CHICKEN, 'Country Chicken', 'Shop Country Chicken']];
-  // Outline icons (same style as the staff app). ic('leaf') → inline SVG that takes the text colour and size.
+  // Outline icons for the checkout (no emojis there). ic('pin') → inline SVG in the text colour and size.
   var ICONS = {
-    leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',
-    flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 110-6 3 3 0 010 6zM12 14.5a3 3 0 100 6 3 3 0 000-6zM9.5 12a3 3 0 11-6 0 3 3 0 016 0zM14.5 12a3 3 0 106 0 3 3 0 00-6 0z"/>',
-    egg: '<path d="M12 3c-4 0-7 6-7 11a7 7 0 0014 0c0-5-3-11-7-11z"/>',
-    chicken: '<path d="M6 19c-2.5-2.5-2.8-6.5-.8-9.2C7.2 7 10.5 6.6 13 8c.4-2.6 2.3-4 4.3-3.6 1.4.3 2.2 1.5 2.2 2.6l-2 1c1.8 2.6 1.5 6.4-.9 8.8C14 19.4 9 20 6 19z"/><path d="M9 19v3M13 19.5V22"/><path d="M16.5 6.5h.01"/>',
-    basket: '<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/>',
-    sprout: '<path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 10c0-4 3-6 7-6 0 4-3 6-7 6z"/>',
-    soil: '<path d="M3 15h18M5 19h14"/><path d="M8 15c0-3 1.8-5 4-5s4 2 4 5"/><path d="M12 10V5"/>',
-    moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
     pin: '<path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
     walk: '<circle cx="12" cy="4" r="2"/><path d="M12 7v6l-3 8M12 13l3 8M8 11l4-3 4 3"/>',
     scooter: '<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7l1.5-9h-3M17 8h3"/><path d="M4 14h6l1-4"/>',
     card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
-    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
     flask: '<path d="M9 3h6M10 3v6l-5 10a1.5 1.5 0 001.3 2h11.4a1.5 1.5 0 001.3-2l-5-10V3"/><path d="M7.5 15h9"/>',
-    tag: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-    chat: '<path d="M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-4-1z"/>',
-    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
-    done: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
-    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6"/>',
-    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
-    pencil: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
-    camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/>',
-    palette: '<path d="M12 3a9 9 0 000 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 004-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
-    history: '<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'
+    tag: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
   };
   function ic(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
-  [].forEach.call(document.querySelectorAll('[data-i]'), function (el) { el.innerHTML = ic(el.getAttribute('data-i')); });   // icons in the page itself
-  var EMOJI = { 'Veggies': ic('leaf'), 'Flowers': ic('flower'), 'Eggs': ic('egg'), 'Country Chicken': ic('chicken') };
+  var EMOJI = { 'Veggies': '🥬', 'Flowers': '🌼', 'Eggs': '🥚', 'Country Chicken': '🐓' };
   var POLL_MS = 5000;
 
   var CAT = null;                 // catalog from the server
@@ -235,7 +213,7 @@
   function renderShop() {
     var s = CAT.shop;
     $('notice').innerHTML = s.afterCutoff
-      ? '<div class="note">' + ic('moon') + ' It\'s after ' + hourTxt(s.cutoffHour) + '. Orders placed now will be packed tomorrow morning.</div>' : '';
+      ? '<div class="note">🌙 It\'s after ' + hourTxt(s.cutoffHour) + '. Orders placed now will be packed tomorrow morning.</div>' : '';
 
     var present = {};
     CAT.items.forEach(function (i) { present[i.category] = true; });
@@ -360,25 +338,25 @@
     var count = function (n, one, many) { return n + ' ' + (n === 1 ? one : many) + ' in today'; };
     var T = {};   // the four tiles by name; the saved order (edit mode) decides which slot each one fills
     T.chicken = { name: 'chicken',
-      photo: (ch && ch.photo) || (c && c.photo), em: ic('chicken'), cut: 'images/bento-chicken.webp',
+      photo: (ch && ch.photo) || (c && c.photo), em: '🐓', cut: 'images/bento-chicken.webp',
       tag: c && c.sunday && !CAT.shop.isSunday ? 'Pre-book for ' + fmtD(c.sunday) : 'Fresh this Sunday',
       title: 'Country Chicken', sub: 'From our farm, sold by weight. Pay online or when you receive it.',
       price: chPrice ? '<b>' + rs(chPrice) + '</b><span>/kg</span>' : '',
       btn: ch ? ' data-cat="' + esc(CHICKEN) + '" data-promo="1">Shop now →' : chOpen ? ' data-act="pre">Reserve now →' : (c ? ' disabled>Opens ' + esc(fmtD(c.opensOn)) : '')
     };
     T.eggs = { name: 'eggs',
-      photo: egg && egg.photo, em: ic('egg'), off: !egg, cut: 'images/bento-eggs.webp', tag: egg ? '' : 'Back soon',
+      photo: egg && egg.photo, em: '🥚', off: !egg, cut: 'images/bento-eggs.webp', tag: egg ? '' : 'Back soon',
       title: 'Country Eggs', sub: egg ? 'From our own hens' : 'Sold out for today',
       price: egg ? '<b>' + rs(r2(egg.price * eggPack)) + '</b><span>' + esc(perPack(egg, eggPack)) + '</span>' : '',
       btn: egg ? ' data-cat="Eggs" data-promo="1">Shop now →' : ''
     };
     T.veggies = { name: 'veggies',
-      photo: veg[0] && veg[0].photo, em: ic('leaf'), off: !veg.length, cut: 'images/bento-veggies.webp',
+      photo: veg[0] && veg[0].photo, em: '🥬', off: !veg.length, cut: 'images/bento-veggies.webp',
       title: 'Veggies', sub: veg.length ? count(veg.length, 'vegetable', 'vegetables') : 'Back soon',
       btn: veg.length ? ' data-cat="Veggies" data-promo="1">Shop →' : ''
     };
     T.flowers = { name: 'flowers',
-      photo: flo[0] && flo[0].photo, em: ic('flower'), off: !flo.length, cut: 'images/bento-flowers.webp',
+      photo: flo[0] && flo[0].photo, em: '🌼', off: !flo.length, cut: 'images/bento-flowers.webp',
       title: 'Flowers', sub: flo.length ? count(flo.length, 'kind', 'kinds') : 'Back soon',
       btn: flo.length ? ' data-cat="Flowers" data-promo="1">Shop →' : ''
     };
@@ -399,8 +377,8 @@
     if (REVEAL) [].forEach.call($('grid').querySelectorAll('.item'), function (el) { REVEAL.unobserve(el); });
     var preChick = chickenPending() && (FILTER === 'all' || FILTER === CHICKEN) && (!s || CHICKEN.toLowerCase().indexOf(s) >= 0);
     $('grid').innerHTML = items.length || preChick ? items.map(itemCard).join('') + (preChick ? chickenPreCard() : '')
-      : s ? '<div class="empty">Nothing matches “' + esc(SEARCH.trim()) + '”. Try another name.</div>'
-      : '<div class="empty">Nothing in stock right now. Please check back soon.</div>';
+      : s ? '<div class="empty">Nothing matches “' + esc(SEARCH.trim()) + '”. Try another name 🔍</div>'
+      : '<div class="empty">Nothing in stock right now. Please check back soon 🌱</div>';
     [].forEach.call($('grid').querySelectorAll('.item'), function (el, i) { watchReveal(el, (i % 4) * 80); });
     renderHero();
     renderFarmItems();
@@ -463,15 +441,15 @@
   function subCard(kind) {
     var egg = kind === 'eggs', s = SUB[kind], qt = subQuote(kind), monthly = s.billing === 'Monthly';
     return '<div class="sub-card">' +
-      '<div class="sub-top"><span class="sub-ic">' + (egg ? ic('egg') : ic('chicken')) + '</span><div><h3>' + (egg ? 'Country eggs' : 'Country chicken') + '</h3>' +
+      '<div class="sub-top"><span class="sub-ic">' + (egg ? '🥚' : '🐓') + '</span><div><h3>' + (egg ? 'Country eggs' : 'Country chicken') + '</h3>' +
       '<div class="sub-tag">' + (egg ? 'From our free-roaming hens, every week' : 'Farm-raised, delivered every Sunday') + '</div></div></div>' +
       '<div class="sub-lbl">Each week</div>' +
       subChips(kind, 'qty', egg ? [12, 30] : [0.5, 1, 1.5, 2, 3], function (v) { return egg ? (v === 30 ? '30 eggs · tray' : '12 eggs') : q(v) + ' kg'; }) +
       '<div class="sub-lbl">Delivery day</div>' +
-      (egg ? subChips(kind, 'day', SUB_DAYS, String) : '<div class="sub-fixed">' + ic('calendar') + ' Sunday, the day our chicken arrives</div>') +
+      (egg ? subChips(kind, 'day', SUB_DAYS, String) : '<div class="sub-fixed">🗓️ Sunday, the day our chicken arrives</div>') +
       '<div class="sub-lbl">Pay</div>' +
       subChips(kind, 'billing', ['Weekly', 'Monthly'], billChip) +
-      '<div class="sub-dates">' + ic('calendar') + ' First delivery ' + fmtD(qt.first) + ', then every ' + qt.day + ' until you cancel</div>' +
+      '<div class="sub-dates">📅 First delivery ' + fmtD(qt.first) + ', then every ' + qt.day + ' until you cancel</div>' +
       (qt.per ? '<div class="sub-sum"><div>' + rs(qt.per) + ' a delivery' + (monthly ? ' × 4' : '') +
           (qt.save ? '<span>You save ' + rs(qt.save) + (monthly ? ' every 4 weeks' : ' a week') + '</span>' : '') + '</div>' +
           '<div class="sub-pay">' + (qt.save ? '<s>' + rs(qt.full) + '</s>' : '') + '<b>' + rs(qt.pay) + '</b><small>' + (monthly ? 'every 4 weeks' : 'a week') + '</small></div></div>' +
@@ -495,7 +473,7 @@
     if (!auto) SUB_PM = 'Link';
     var email = ''; try { email = localStorage.getItem('sf_email') || ''; } catch (e) { }
     sheetMode = 'sub';
-    showSheet('<div class="sheet-head"><h2>' + (egg ? ic('egg') + ' Egg subscription' : ic('chicken') + ' Chicken subscription') + '</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+    showSheet('<div class="sheet-head"><h2>' + (egg ? '🥚 Egg subscription' : '🐓 Chicken subscription') + '</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card"><b>' + subWhat(kind, s.qty) + ' every ' + qt.day + ', billed ' + (monthly ? 'every 4 weeks' : 'every week') + '</b>' +
       '<div class="hint" style="margin:4px 0 0">First delivery ' + fmtD(qt.first) + ' · continues until you cancel · each bill uses our shop price at the time' +
       (qt.off ? ' less your ' + qt.off + '%' : '') + '. If the price goes up we tell you why, and you choose whether to continue.</div>' +
@@ -556,7 +534,7 @@
     }).catch(function () { again('We couldn\'t reach the payment service. Check your internet and try again.'); });
   }
   function confirmPlan(pay, resp, attempt) {
-    showSheet('<div class="done-top"><div class="tick">' + ic('clock') + '</div><h2>Confirming your payment…</h2><div class="oid">Please don\'t close this page.</div></div>');
+    showSheet('<div class="done-top"><div class="tick">⏳</div><h2>Confirming your payment…</h2><div class="oid">Please don\'t close this page.</div></div>');
     sheetMode = 'info';
     apiPost({
       action: 'confirmPlan', planId: pay.planId, razorpay_payment_id: resp.razorpay_payment_id,
@@ -575,7 +553,7 @@
       '<div class="note">' + (why ? esc(why) + ' ' : '') + 'Please <b>don\'t pay again</b>. Your subscription will show in <b>My orders</b> ' +
       'once the payment is confirmed with Razorpay. If it doesn\'t, contact us with the number above.</div>' +
       '<div class="actions" style="margin-top:14px">' + contactButtons('Hi! I paid for subscription ' + pay.planId + ' but it wasn\'t confirmed.') +
-      '<a class="btn ghost wide" href="#orders">' + ic('receipt') + ' My orders</a></div>');
+      '<a class="btn ghost wide" href="#orders">🧾 My orders</a></div>');
     sheetMode = 'info';
   }
   function planActive(p) {
@@ -588,7 +566,7 @@
         ? 'Your next bills are taken by <b>UPI Autopay</b>. Your UPI app tells you before each debit. If the price ever goes up, we ask you first.'
         : 'We\'ll text you a payment link <b>' + nd + ' days before each bill</b>. Pay it by ' + hourTxt(p.cutoffHour) + ' the night before the delivery, or that delivery is skipped.') +
       ' You can skip a week or cancel anytime from <b>My orders</b>.</div>' +
-      '<div class="actions"><a class="btn gold wide" href="#orders">' + ic('receipt') + ' See it in My orders</a><button class="btn ghost wide" data-act="close">Done</button></div>');
+      '<div class="actions"><a class="btn gold wide" href="#orders">🧾 See it in My orders</a><button class="btn ghost wide" data-act="close">Done</button></div>');
     sheetMode = 'info';
   }
 
@@ -608,7 +586,7 @@
   function heroChickenCard() {
     var c = chickenPreInfo();
     return '<div class="hc">' +
-      '<div class="hc-ph Country-Chicken"><span class="em">' + ic('chicken') + '</span>' +
+      '<div class="hc-ph Country-Chicken"><span class="em">🐓</span>' +
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="hc-off">Pre-book</span></div>' +
       '<div class="hc-body"><div class="hc-name">Chicken</div>' +   // short: the full name was cut off on the small card
@@ -620,7 +598,7 @@
   function chickenPreCard() {
     var c = chickenPreInfo();
     return '<div class="item" data-flip-id="chicken-pre">' +
-      '<div class="ph Country-Chicken"><span class="em">' + ic('chicken') + '</span>' +
+      '<div class="ph Country-Chicken"><span class="em">🐓</span>' +
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="badge">Pre-book</span></div>' +
       '<div class="info"><div class="kicker">' + esc(CHICKEN) + '</div>' +
@@ -733,7 +711,7 @@
     var p = chosenPack(it), photo = photoFor(it, p), inCart = CART[it.key] || 0;
     var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
     return '<div class="hc" data-key="' + esc(it.key) + '">' +
-      '<div class="hc-ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || ic('basket')) + '</span>' +
+      '<div class="hc-ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || '🧺') + '</span>' +
       (photo ? '<img src="' + esc(photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
       clipTag(it) +
       (off ? '<span class="hc-off">' + off + '% off</span>' : '') + '</div>' +
@@ -776,14 +754,14 @@
       harvest: 'Hand-picked in the morning, packed the same day'
     }
   };
-  var STORY_STEPS = [['seed', ic('sprout'), 'The seed'], ['soil', ic('soil'), 'Soil & compost'], ['care', ic('leaf'), 'Pest care'], ['harvest', ic('basket'), 'Harvest']];
+  var STORY_STEPS = [['seed', '🌱', 'The seed'], ['soil', '🪱', 'Soil & compost'], ['care', '🌿', 'Pest care'], ['harvest', '🧺', 'Harvest']];
   function storyOf(it) { return STORIES[it.item.toLowerCase()] || STORIES['default']; }
   /** Optional real clip: website/images/stories/<name>.mp4 (e.g. bitter-gourd.mp4). Without one, the animated story plays. */
   function storyClip(it) { return 'images/stories/' + it.item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mp4'; }
   function spotSwapHtml(it) {
     var p = chosenPack(it), inCart = CART[it.key] || 0, farm = spotFarm(it);
     var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
-    return '<div class="sp-farm"><span>' + ic('pin') + '</span><div><small>Grown at</small><b>' + esc(farm.name) + '</b> · ' + esc(farm.place) + '</div></div>' +
+    return '<div class="sp-farm"><span>📍</span><div><small>Grown at</small><b>' + esc(farm.name) + '</b> · ' + esc(farm.place) + '</div></div>' +
       '<h2 class="sp-name">' + esc(it.item) + '</h2>' +
       (it.rating ? '<button class="sp-rate" data-act="reviews" data-key="' + esc(it.key) + '"><i>★</i> ' + it.rating.avg.toFixed(1) + ' <span>(' + it.rating.n + ' reviews)</span></button>' : '') +
       '<ul class="sp-steps">' + STORY_STEPS.map(function (s) {
@@ -798,13 +776,13 @@
   }
   function spotPhotoHtml(it) {
     return '<div class="sp-img">' + (it.photo ? '<img src="' + esc(it.photo) + '" alt="' + esc(it.item) + '" onerror="this.remove()">' : '') +
-      '<span class="em">' + (EMOJI[it.category] || ic('leaf')) + '</span></div>';
+      '<span class="em">' + (EMOJI[it.category] || '🥬') + '</span></div>';
   }
   function renderFarmItems() {
     if (!$('spot')) return;
     var list = SPOT.list = spotPicks();
     if (!list.length) {
-      $('spSwap').innerHTML = '<div class="fs-empty">Fresh vegetables are on their way. Check back soon.</div>';
+      $('spSwap').innerHTML = '<div class="fs-empty">Fresh vegetables are on their way. Check back soon 🌱</div>';
       $('spThumbs').innerHTML = $('spView').innerHTML = '';
       return;
     }
@@ -814,7 +792,7 @@
     if (!SPOT.busy) $('spSwap').innerHTML = spotSwapHtml(it);   // price / basket state stay current
     $('spThumbs').innerHTML = list.length > 1 ? list.map(function (x) {
       return '<button class="sp-th' + (x.key === SPOT.key ? ' on' : '') + '" data-spot="' + esc(x.key) + '" aria-label="' + esc(x.item) + '">' +
-        (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<span>' + (EMOJI[x.category] || ic('leaf')) + '</span>') +
+        (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<span>' + (EMOJI[x.category] || '🥬') + '</span>') +
         '<small>' + esc(x.item) + '</small></button>';
     }).join('') : '';
     if (!SPOT.timer && list.length > 1) {
@@ -837,7 +815,7 @@
     var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
     return '<div class="mz mz-veg ' + size + '" data-key="' + esc(it.key) + '">' +
       '<div class="mz-ph">' + (it.photo ? '<img src="' + esc(it.photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
-      '<span class="em">' + (EMOJI[it.category] || ic('leaf')) + '</span></div>' +
+      '<span class="em">' + (EMOJI[it.category] || '🥬') + '</span></div>' +
       (off ? '<span class="mz-off">' + off + '% off</span>' : '') +
       '<div class="mz-body"><b>' + esc(it.item) + '</b><div class="mz-row"><span><i>' + rs(r2(it.price * p)) + '</i>' + esc(perPack(it, p)) + '</span>' +
       (inCart ? '<button class="mz-add in" data-act="basket" aria-label="In basket, view">✓</button>'
@@ -847,7 +825,7 @@
   function mosaicPhoto(n, size) {
     var ph = FARM_PHOTOS[n - 1] || FARM_PHOTOS[0], key = 'mosaic.photo' + n;
     return '<figure class="mz mz-photo ' + size + '" data-tile="photo' + n + '"><img src="' + esc(siteImg(key, ph.src)) + '" alt="" loading="lazy" onerror="this.closest(\'.mz\').remove()">' +
-      '<figcaption>' + ic('pin') + ' <span data-ek="' + key + '.caption">' + esc(siteText(key + '.caption', ph.cap)) + '</span></figcaption></figure>';
+      '<figcaption>📍 <span data-ek="' + key + '.caption">' + esc(siteText(key + '.caption', ph.cap)) + '</span></figcaption></figure>';
   }
   /** How-it's-grown tile. The sample wording is for the local test only; the live site shows the farm's own text
    *  (written in edit mode) or, until then, just the heading. */
@@ -866,7 +844,7 @@
     // An empty vegetable slot keeps its place, so the pattern never gets holes.
     var v = function (i, area) {
       return veg[i] ? mosaicVeg(veg[i], area + '" data-tile="veg' + (i + 1))
-        : '<div class="mz mz-soon ' + area + '" data-tile="veg' + (i + 1) + '"><span>' + ic('sprout') + '</span><p>More coming soon</p></div>';
+        : '<div class="mz mz-soon ' + area + '" data-tile="veg' + (i + 1) + '"><span>🌱</span><p>More coming soon</p></div>';
     };
     var f = function (key, tone, area) { return mosaicFact(STORY_STEPS.filter(function (s) { return s[0] === key; })[0], tone + ' ' + area); };
     // The pattern of slots is fixed (see .mosaic in style.css: big · big · smalls on top, mirrored below);
@@ -1247,7 +1225,7 @@
     var stock = sold ? 'Sold out' : (low ? 'Only ' : '') + q(it.left) + ' ' + unitTxt(it.unit, it.left) + ' left';
     var p = chosenPack(it), full = !sold && maxPacks(it, p) < 1, photo = photoFor(it, p);
     return '<div class="item' + (sold ? ' sold' : '') + '" data-key="' + esc(it.key) + '" data-flip-id="' + esc(it.key) + '">' +
-      '<div class="ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || ic('basket')) + '</span>' +
+      '<div class="ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || '🧺') + '</span>' +
       (photo ? '<img src="' + esc(photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
       (sold ? '' : clipTag(it)) +
       (badge ? '<span class="badge">' + badge + '</span>' : '') +
@@ -1298,7 +1276,7 @@
     var ph = card && card.querySelector('.hc-ph, .ph, .sp-img:last-child, .mz-ph');
     if (!ph) return null;
     var img = ph.querySelector('img');
-    return { rect: ph.getBoundingClientRect(), src: img ? img.currentSrc || img.src : '', emoji: (ph.querySelector('.em') || {}).innerHTML || ic('basket') };
+    return { rect: ph.getBoundingClientRect(), src: img ? img.currentSrc || img.src : '', emoji: (ph.querySelector('.em') || {}).textContent || '🧺' };
   }
   function flyToBasket(from) {
     if (!from || CALM) return;
@@ -1314,7 +1292,7 @@
     f.className = 'fly';
     f.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (sx - size / 2) + 'px;top:' + (sy - size / 2) + 'px;' +
       (from.src ? 'background-image:url("' + from.src.replace(/"/g, '%22') + '")' : '');
-    if (!from.src) f.innerHTML = from.emoji;
+    if (!from.src) f.textContent = from.emoji;
     document.body.appendChild(f);
     var dx = tx - sx, dy = ty - sy;
     f.animate([
@@ -1342,7 +1320,7 @@
     f.className = 'fly';
     f.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (sx - size / 2) + 'px;top:' + (sy - size / 2) + 'px;' +
       (from.src ? 'background-image:url("' + from.src.replace(/"/g, '%22') + '")' : '');
-    if (!from.src) f.innerHTML = from.emoji;
+    if (!from.src) f.textContent = from.emoji;
     document.body.appendChild(f);
     G.timeline({ onComplete: function () { f.remove(); landInBag(bagEl); } })
       .fromTo(f, { scale: .5, opacity: 0 }, { scale: 1.15, opacity: 1, y: -36, duration: .22, ease: 'back.out(2)' })
@@ -1638,7 +1616,7 @@
   function feeTxt(f) { return f[0] === f[1] ? rs(f[0]) : '₹' + f[0] + '–' + f[1]; }
   /** One line for after an order: what's left to pay the driver. */
   function driverLine(f) {
-    return ic('scooter') + ' Delivery charge ' + (f ? '(about ' + feeTxt(f) + ') ' : '') + 'is paid by you to the driver (Rapido / Uber) when it arrives.';
+    return '🛵 Delivery charge ' + (f ? '(about ' + feeTxt(f) + ') ' : '') + 'is paid by you to the driver (Rapido / Uber) when it arrives.';
   }
   /** Under Pickup / Delivery: the usual delivery charge to the picked area. */
   function showFee(p) {
@@ -1849,7 +1827,7 @@
   }
 
   function confirmPaid(pay, resp, attempt) {
-    showSheet('<div class="done-top"><div class="tick">' + ic('clock') + '</div><h2>Confirming your payment…</h2>' +
+    showSheet('<div class="done-top"><div class="tick">⏳</div><h2>Confirming your payment…</h2>' +
       '<div class="oid">Please don\'t close this page.</div></div>');
     sheetMode = 'info';
     apiPost({
@@ -1869,7 +1847,7 @@
       '<div class="note">' + (why ? esc(why) + ' ' : '') + 'Please <b>don\'t pay again</b>. Our shop checks every payment with Razorpay ' +
       'automatically, and your order will show in <b>My orders</b> shortly. If it doesn\'t, contact us with the order number above.</div>' +
       '<div class="actions" style="margin-top:14px">' + contactButtons('Hi! I paid online for order ' + pay.orderId + ' but it wasn\'t confirmed on the website.') +
-      '<a class="btn ghost wide" href="#orders">' + ic('receipt') + ' My orders</a></div>');
+      '<a class="btn ghost wide" href="#orders">🧾 My orders</a></div>');
     sheetMode = 'info';
     PAYING = false;
     CART = {};
@@ -1920,7 +1898,7 @@
   function openPre() {
     var c = CAT.chicken, price = prePrice();
     sheetMode = 'pre';
-    showSheet('<div class="sheet-head"><h2>' + ic('chicken') + ' Reserve country chicken</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+    showSheet('<div class="sheet-head"><h2>🐓 Reserve country chicken</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card"><b>For ' + fmtD(c.sunday) + '</b><div class="hint" style="margin:4px 0 12px">' +
       (price ? rs(price) + ' per kg, in 0.5 kg steps (0.5 kg = ' + rs(Math.round(price / 2)) + ').' : 'Sold by weight in 0.5 kg steps.') + '</div>' +
       '<label>How much?</label><div class="stepper light" style="max-width:220px"><button data-act="pdec">−</button>' +
@@ -1976,7 +1954,7 @@
   }
   function preDone(p) {
     showSheet('<div class="done-top"><div class="tick">✓</div><h2>Chicken reserved!</h2><div class="oid">' + q(p.kg) + ' kg for ' + fmtD(p.sunday) + '</div></div>' +
-      '<div class="payinfo">' + (p.paidOnline ? ic('card') + ' Paid ' + rs(p.paid) + '. We\'ll hand over exactly ' + q(p.kg) + ' kg on Sunday. ' + (p.fulfilment === 'Delivery' ? driverLine(p.driverFee) : 'Nothing more to pay.')
+      '<div class="payinfo">' + (p.paidOnline ? '💳 Paid ' + rs(p.paid) + '. We\'ll hand over exactly ' + q(p.kg) + ' kg on Sunday. ' + (p.fulfilment === 'Delivery' ? driverLine(p.driverFee) : 'Nothing more to pay.')
         : 'Pay by Cash or PhonePe when you receive it on Sunday.') + '</div>' +
       '<div class="actions">' + contactButtons('Hi! I reserved ' + q(p.kg) + ' kg country chicken for ' + fmtD(p.sunday) + ' (' + p.id + ').') +
       '<button class="btn ghost wide" data-act="close">Done</button></div>');
@@ -2011,7 +1989,7 @@
     }).catch(function () { again('We couldn\'t reach the payment service. Check your internet and try again.'); });
   }
   function confirmPre(pay, resp, attempt) {
-    showSheet('<div class="done-top"><div class="tick">' + ic('clock') + '</div><h2>Confirming your payment…</h2><div class="oid">Please don\'t close this page.</div></div>');
+    showSheet('<div class="done-top"><div class="tick">⏳</div><h2>Confirming your payment…</h2><div class="oid">Please don\'t close this page.</div></div>');
     sheetMode = 'info';
     apiPost({
       action: 'confirmPre', preId: pay.preId, razorpay_payment_id: resp.razorpay_payment_id,
@@ -2036,15 +2014,15 @@
       '<div class="note">' + (why ? esc(why) + ' ' : '') + 'Please <b>don\'t pay again</b>. Your reservation will show in <b>My orders</b> ' +
       'once the payment is confirmed with Razorpay. If it doesn\'t, contact us.</div>' +
       '<div class="actions" style="margin-top:14px">' + contactButtons('Hi! I paid ' + rs(pay.total) + ' for ' + q(pay.kg) + ' kg chicken (' + pay.preId + ') but it wasn\'t confirmed.') +
-      '<a class="btn ghost wide" href="#orders">' + ic('receipt') + ' My orders</a></div>');
+      '<a class="btn ghost wide" href="#orders">🧾 My orders</a></div>');
     sheetMode = 'info';
   }
 
   // ---------- order placed ----------
   function contactButtons(msg) {
     var ph = shop().phone || CFG.PHONE;
-    return '<div class="row2"><a class="btn wa big" href="https://wa.me/91' + ph + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">' + ic('chat') + ' WhatsApp</a>' +
-      '<a class="btn ghost big" href="tel:+91' + ph + '">' + ic('phone') + ' Call</a></div>';
+    return '<div class="row2"><a class="btn wa big" href="https://wa.me/91' + ph + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
+      '<a class="btn ghost big" href="tel:+91' + ph + '">📞 Call</a></div>';
   }
   function payUrl(o) { return 'pay.html?o=' + encodeURIComponent(o.id) + '&a=' + o.total; }
   function track(o) {
@@ -2066,7 +2044,7 @@
     var o = LAST;
     if (!o) { location.hash = ''; return; }
     var s = shop();
-    var head = { Placed: 'Order placed!', Packed: 'Packed & ready!', Completed: 'Received. Thank you!', Cancelled: 'Order cancelled' }[o.status] || 'Order placed!';
+    var head = { Placed: 'Order placed!', Packed: 'Packed & ready! 📦', Completed: 'Received. Thank you! 🌿', Cancelled: 'Order cancelled' }[o.status] || 'Order placed!';
     var hasChicken = o.items.some(function (i) { return i.category === CHICKEN; });
     var msg = {
       Placed: hasChicken && !s.isSunday ? 'Your chicken arrives on Sunday. We\'ll message you on WhatsApp when it\'s packed and ready.'
@@ -2076,14 +2054,14 @@
       Cancelled: 'This order was cancelled.'
     }[o.status] || '';
     $('view-done').innerHTML = '<div class="done-top"><div class="tick"' + (o.status === 'Cancelled' ? ' style="background:var(--red)">✕' : '>✓') + '</div><h2>' + head + '</h2><div class="oid">Order ' + esc(o.id) + '</div></div>' +
-      (s.afterCutoff && o.status === 'Placed' ? '<div class="note">' + ic('moon') + ' It\'s late, so we\'ll pack this tomorrow morning.</div>' : '') +
+      (s.afterCutoff && o.status === 'Placed' ? '<div class="note">🌙 It\'s late, so we\'ll pack this tomorrow morning.</div>' : '') +
       '<div class="card">' + track(o) + '<div class="hint" style="text-align:center;margin-bottom:8px">' + msg + '</div>' + orderLines(o) + '</div>' +
-      '<div class="payinfo">' + (o.payment === 'Razorpay' ? (o.fulfilment === 'Delivery' && o.status !== 'Completed' && o.status !== 'Cancelled' ? ic('done') + ' Paid online. ' + driverLine(o.driverFee) : ic('done') + ' Paid online. Nothing more to pay.')
-        : o.payment === 'Refunded' ? ic('history') + ' Your payment has been refunded. It reaches your account in 5–7 working days.'
-        : ic('cash') + ' Pay by Cash or PhonePe when you receive it.') + '</div>' +
+      '<div class="payinfo">' + (o.payment === 'Razorpay' ? (o.fulfilment === 'Delivery' && o.status !== 'Completed' && o.status !== 'Cancelled' ? '✅ Paid online. ' + driverLine(o.driverFee) : '✅ Paid online. Nothing more to pay.')
+        : o.payment === 'Refunded' ? '↩️ Your payment has been refunded. It reaches your account in 5–7 working days.'
+        : '💵 Pay by Cash or PhonePe when you receive it.') + '</div>' +
       '<div class="actions">' + contactButtons('Hi! I just placed order ' + o.id + ' (' + rs(o.total) + ') on the website.') +
       (o.payment === 'Pending' ? '<a class="btn ghost big wide" href="' + payUrl(o) + '">Pay now by PhonePe / UPI (optional)</a>' : '') +
-      '<div class="row2"><a class="btn big" href="#orders">' + ic('receipt') + ' My orders</a><a class="btn big" href="#">' + ic('cart') + ' Shop more</a></div></div>';
+      '<div class="row2"><a class="btn big" href="#orders">🧾 My orders</a><a class="btn big" href="#">🛒 Shop more</a></div></div>';
   }
 
   /** Keeps the "Order placed" page in step with the shop (Placed → Packed → Received). */
@@ -2135,9 +2113,9 @@
     plans.forEach(function (p) { h += planCard(p); });
     d.preorders.forEach(function (p) {
       var cls = p.status === 'Open' ? 'pending' : p.status === 'Delivered' ? '' : 'cancel';
-      h += '<div class="card"><div class="ord-head"><div><b>' + ic('chicken') + ' Chicken pre-order · ' + q(p.kg) + ' kg</b><div class="ord-items">For ' + fmtD(p.sunday) + '</div></div>' +
+      h += '<div class="card"><div class="ord-head"><div><b>🐓 Chicken pre-order · ' + q(p.kg) + ' kg</b><div class="ord-items">For ' + fmtD(p.sunday) + '</div></div>' +
         '<span class="chip ' + cls + '">' + (p.status === 'Open' ? 'Reserved' : esc(p.status)) + '</span></div>' +
-        (p.paidOnline ? '<div class="hint" style="margin:6px 0 0">' + ic('card') + ' Paid ' + rs(p.paid) + ' online · paid reservations can\'t be cancelled</div>' : '') +
+        (p.paidOnline ? '<div class="hint" style="margin:6px 0 0">💳 Paid ' + rs(p.paid) + ' online · paid reservations can\'t be cancelled</div>' : '') +
         (p.status === 'Open' && !p.paidOnline ? '<div class="actions" style="margin-top:10px"><button class="btn danger" data-act="cancelPre" data-id="' + esc(p.id) + '">Cancel reservation</button></div>' : '') + '</div>';
     });
     d.orders.forEach(function (o) {
@@ -2157,7 +2135,7 @@
           (unpaid ? '<a class="btn gold" href="' + payUrl(o) + '">Pay ' + rs(o.total) + ' by PhonePe / UPI</a>' : '') +
           (open ? '<button class="btn danger" data-act="cancelOrder" data-id="' + esc(o.id) + '" data-paid="' + (o.payment === 'Razorpay' ? o.total : '') + '">Cancel order</button>' : '') + '</div>' : '') +
         (rv ? (rv.rated < rv.items
-          ? '<div class="actions" style="margin-top:10px"><button class="btn gold" data-act="rate" data-id="' + esc(o.id) + '">' + ic('star') + ' Rate your items</button></div>'
+          ? '<div class="actions" style="margin-top:10px"><button class="btn gold" data-act="rate" data-id="' + esc(o.id) + '">⭐ Rate your items</button></div>'
           : '<button class="in-basket" data-act="rate" data-id="' + esc(o.id) + '">✓ Thanks for rating · Edit</button>') : '') +
         '</div>';
     });
@@ -2168,7 +2146,7 @@
   function planCard(p) {
     var egg = p.kind === 'eggs', monthly = p.billing === 'Monthly', active = p.status === 'Active';
     var chip = active ? '<span class="chip">Active</span>' : '<span class="chip cancel">' + esc(p.status) + '</span>';
-    var h = '<div class="card plan-card"><div class="ord-head"><div><b>' + (egg ? ic('egg') : ic('chicken')) + ' Subscription · ' + esc(subWhat(p.kind, p.qty)) + '</b>' +
+    var h = '<div class="card plan-card"><div class="ord-head"><div><b>' + (egg ? '🥚' : '🐓') + ' Subscription · ' + esc(subWhat(p.kind, p.qty)) + '</b>' +
       '<div class="ord-items">Every ' + esc(p.day) + ' · ' + esc(p.fulfilment) + ' · billed ' + (monthly ? 'every 4 weeks' : 'weekly') +
       (active ? (p.autopay ? ' by UPI Autopay' : ' by payment link') + ' · ' + rs(p.billAmount) + ' a bill now' : '') + '</div></div>' +
       '<div style="text-align:right">' + chip + '</div></div>';
@@ -2277,19 +2255,19 @@
     phone = phone10(phone || MO.phone || ME.phone);
     sheetMode = 'info';
     if (!phone) {
-      showSheet('<div class="sheet-head"><h2>' + ic('star') + ' Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      showSheet('<div class="sheet-head"><h2>⭐ Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
         '<div class="card"><label for="rv-phone">The phone number you ordered with</label>' +
         '<div class="inline"><input id="rv-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="10-digit mobile">' +
         '<button class="btn dark" data-act="ratePhone" data-id="' + esc(orderId) + '">Continue</button></div></div>');
       return;
     }
-    showSheet('<div class="sheet-head"><h2>' + ic('star') + ' Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+    showSheet('<div class="sheet-head"><h2>⭐ Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="empty">Loading your order…</div>');
     apiGet({ api: 'review', order: orderId, phone: phone }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       RV = { id: orderId, phone: phone, items: r.data.items };
       if (!ME.phone) { ME.phone = phone; store('sf_me', ME); }
-      showSheet('<div class="sheet-head"><h2>' + ic('star') + ' How was it' + (r.data.order.name ? ', ' + esc(r.data.order.name) : '') + '?</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      showSheet('<div class="sheet-head"><h2>⭐ How was it' + (r.data.order.name ? ', ' + esc(r.data.order.name) : '') + '?</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
         '<div class="hint" style="margin-bottom:10px">Your order from ' + fmtD(r.data.order.date) + '. Tap the stars; a comment is optional.</div>' +
         RV.items.map(function (x, i) {
           return '<div class="card rate-row" data-i="' + i + '"><div class="name">' + esc(x.item) + '</div>' +
@@ -2300,7 +2278,7 @@
         }).join('') +
         '<button class="btn gold big wide" data-act="rateSend" id="rv-send">Submit review</button>');
     }).catch(function (e) {
-      showSheet('<div class="sheet-head"><h2>' + ic('star') + ' Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      showSheet('<div class="sheet-head"><h2>⭐ Rate your order</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
         '<div class="note err">' + esc((e && e.message) || 'Could not load your order. Check your internet.') + '</div>');
     });
   }
@@ -2321,7 +2299,7 @@
     apiPost({ action: 'review', orderId: RV.id, phone: RV.phone, ratings: ratings }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       skipAsk(RV.id);
-      showSheet('<div class="done-top"><div class="tick">✓</div><h2>Thank you!</h2><div class="oid">Your review helps other families choose.</div></div>' +
+      showSheet('<div class="done-top"><div class="tick">✓</div><h2>Thank you! 🌿</h2><div class="oid">Your review helps other families choose.</div></div>' +
         '<div class="actions"><button class="btn gold big wide" data-act="close">Back to shop</button></div>');
       refresh();
       if (VIEW === 'orders' && MO.phone) loadMyOrders(true);
@@ -2350,7 +2328,7 @@
       if (!o) { el.innerHTML = ''; return; }
       var names = o.items.map(function (i) { return i.item; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
       el.dataset.id = o.id;
-      el.innerHTML = '<div class="rv-ask"><span>' + ic('star') + ' How was your order from ' + fmtD(o.date) + ' (' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '')) + ')?</span>' +
+      el.innerHTML = '<div class="rv-ask"><span>⭐ How was your order from ' + fmtD(o.date) + ' (' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '')) + ')?</span>' +
         '<button class="btn gold" data-act="rate" data-id="' + esc(o.id) + '">Rate it</button>' +
         '<button class="x" data-act="rateSkip" data-id="' + esc(o.id) + '" aria-label="Not now">×</button></div>';
     }).catch(function () { /* just skip the reminder */ });
@@ -2538,7 +2516,7 @@
   }
   function editLogin(msg) {
     sheetMode = 'edit';
-    showSheet('<div class="sheet-head"><h2>' + ic('pencil') + ' Edit the website</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+    showSheet('<div class="sheet-head"><h2>✏️ Edit the website</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card"><div class="hint" style="margin:0 0 12px">For the shop owner. Enter the main user PIN (Google Sheet → Settings → ADMIN_PIN).</div>' +
       '<div class="field"><label for="ed-name">Your name</label><input id="ed-name" autocomplete="name"></div>' +
       '<div class="field"><label for="ed-pin">PIN</label><input id="ed-pin" type="password" inputmode="numeric" autocomplete="off"></div>' +
@@ -2567,7 +2545,7 @@
     document.body.classList.add('editing');
     redrawAll();
     edBar();
-    toast('Edit mode: click text to type, use the picture, colour and move buttons on pictures and tiles, then Publish.');
+    toast('✏️ Edit mode: click text to type, use 📷 🎨 ⠿ on pictures and tiles, then Publish.');
   }
   function exitEdit(force) {
     if (ED.dirty && !force && !confirm('You have changes that aren\'t published. Leave edit mode and throw them away?')) return;
@@ -2588,7 +2566,7 @@
     if (!EDITING) return;
     var bar = $('edBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'edBar'; bar.className = 'ed-bar'; document.body.appendChild(bar); }
-    bar.innerHTML = '<span class="ed-st">' + ic('pencil') + ' Editing' + (ED.dirty ? ' · <b>unpublished changes</b>' : ' · all published') + '</span>' +
+    bar.innerHTML = '<span class="ed-st">✏️ Editing' + (ED.dirty ? ' · <b>unpublished changes</b>' : ' · all published') + '</span>' +
       '<button data-act="edHistory">History</button>' +
       '<button data-act="edDiscard"' + (ED.dirty ? '' : ' disabled') + '>Discard</button>' +
       '<button class="pub" data-act="edPublish"' + (ED.dirty ? '' : ' disabled') + '>Publish</button>' +
@@ -2605,7 +2583,7 @@
       ED.published = clone(SITE);
       ED.dirty = false;
       edBar();
-      toast('Published (' + r.site.version + '). Everyone sees it now.');
+      toast('✅ Published (' + r.site.version + '). Everyone sees it now.');
     }).catch(function () { btn.disabled = false; toast('We couldn\'t reach the shop. Nothing was published.', true); });
   }
   function edDiscard() {
@@ -2619,7 +2597,7 @@
     apiPost({ action: 'siteHistory', pin: ED.auth.pin, name: ED.auth.name }).then(function (r) {
       if (!r.ok) return toast(r.error, true);
       sheetMode = 'info';
-      showSheet('<div class="sheet-head"><h2>' + ic('history') + ' Published versions</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      showSheet('<div class="sheet-head"><h2>🕘 Published versions</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
         '<div class="hint" style="margin:0 0 12px">The newest is live. Going back publishes that version again, so it can be undone too.</div>' +
         (r.history.length ? r.history.map(function (h, i) {
           return '<div class="card ed-ver"><div><b>' + esc(h.savedAt) + '</b>' + (i === 0 ? ' <span class="chip">Live</span>' : '') +
@@ -2638,7 +2616,7 @@
       closeSheet();
       redrawAll();
       edBar();
-      toast('Back to the earlier version. It\'s live now.');
+      toast('↩️ Back to the earlier version. It\'s live now.');
     });
   }
 
@@ -2648,8 +2626,8 @@
       if (!el || el.querySelector(':scope > .ed-tools')) return;
       var h = '<div class="ed-tools">';
       if (o.move) h += '<button type="button" class="ed-move" data-ed="move" title="Drag to another spot">⠿ Move</button>';
-      if (o.img) h += '<button type="button" data-ed="img" data-k="' + o.img + '" title="Change the picture">' + ic('camera') + (o.label ? ' ' + o.label : '') + '</button>';
-      if (o.color) h += '<label class="ed-col" title="Change the colour">' + ic('palette') + '<input type="color" data-ed="color" data-k="' + o.color + '" value="' + edHex(siteColor(o.color)) + '"></label>';
+      if (o.img) h += '<button type="button" data-ed="img" data-k="' + o.img + '" title="Change the picture">📷' + (o.label ? ' ' + o.label : '') + '</button>';
+      if (o.color) h += '<label class="ed-col" title="Change the colour">🎨<input type="color" data-ed="color" data-k="' + o.color + '" value="' + edHex(siteColor(o.color)) + '"></label>';
       if ((o.img && siteImg(o.img, '')) || (o.color && siteColor(o.color))) h += '<button type="button" data-ed="reset" data-img="' + (o.img || '') + '" data-col="' + (o.color || '') + '" title="Back to the original">↺</button>';
       el.insertAdjacentHTML('beforeend', h + '</div>');
     };
@@ -2686,7 +2664,7 @@
           if (!r.ok) return toast(r.error, true);
           draftSet('img', key, r.image.url);
           edRedraw();
-          toast('Picture changed. Publish to put it live.');
+          toast('📷 Picture changed. Publish to put it live.');
         }).catch(function () { toast('The picture didn\'t upload. Check your internet.', true); });
       };
       img.src = url;

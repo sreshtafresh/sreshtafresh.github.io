@@ -1318,11 +1318,5 @@ body.has-note .hero { min-height: calc(100vh - var(--note-h, 0px)); min-height: 
 .item .buy .price { min-width: 0; }
 @media (max-width: 600px) { .item .buy .btn.res { width: 100%; padding: 10px 14px; } }   /* phones: price above, button full width */
 
-/* ---------- outline icons (app.js ic()), used instead of emojis ---------- */
+/* ---------- outline icons in the checkout (app.js ic()) ---------- */
 .i { width: 1.15em; height: 1.15em; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.em .i, .bt-em .i, .mz-soon span .i, .sp-th span .i, .fly .i, .sub-ic .i { stroke-width: 1.4; color: var(--green); }
-.fly .i { width: 55%; height: 55%; }
-.tick .i { width: 40px; height: 40px; stroke-width: 2.2; }
-.sp-steps li > span .i, .sp-farm span .i { color: var(--gold); }
-.hero-points li .i { color: var(--gold); margin-right: 6px; }
-.ed-tools .i, .ed-st .i { vertical-align: -.2em; }
