@@ -38,8 +38,8 @@
   var lastOk = 0, fetching = false, lastSig = '', gridDirty = false;
   var PAYING = false;   // our own items are on hold while the Razorpay window is open
   var sheetMode = '';
-  var FORM = { fulfilment: 'Pickup', notes: '', pay: 'Online', coupon: null };   // coupon: {code, pct} once checked
-  var PRE = { kg: 1, fulfilment: 'Pickup', notes: '', pay: 'Online' };
+  var FORM = { fulfilment: 'Delivery', notes: '', pay: 'Online', coupon: null };   // coupon: {code, pct} once checked
+  var PRE = { kg: 1, fulfilment: 'Delivery', notes: '', pay: 'Online' };
   var MO = { phone: '', data: null, busy: false };
 
   // ---------- editable content (text, pictures, colours) published from the website's edit mode ----------
@@ -1412,7 +1412,8 @@
   // Remembered on this device (ME.location) and by the shop (it is never sent back to the website: only "you have one").
   var LOC_GOOD = 50;   // metres: a pin less accurate than this asks for GPS or a Maps link instead
   function locField(p) {
-    return '<div class="field loc"><label for="' + p + '-loc">Your house on the map <span class="opt">(needed for delivery)</span></label>' +
+    // only for delivery: hidden while "I'll pick up" is chosen
+    return '<div class="field loc" id="' + p + '-locwrap"' + (custFulfilment(p) === 'Delivery' ? '' : ' hidden') + '><label for="' + p + '-loc">Your house on the map <span class="opt">(required for delivery)</span></label>' +
       '<button type="button" class="loc-btn" id="' + p + '-locbtn">' + ic('pin') + ' Use my current location</button>' +
       '<input id="' + p + '-loc" autocomplete="off" placeholder="…or paste a Google Maps link" value="' + esc(ME.location || '') + '">' +
       '<div class="hint" id="' + p + '-lochint">' + locHint(ME.location) + '</div></div>';
@@ -1604,9 +1605,9 @@
       c.area = area.name; c.pincode = area.pin || '';
       c.apartment = (c.apartment ? c.apartment + AREA_SEP : '') + area.name;
     }
-    var lel = $(p + '-loc'), loc = lel ? lel.value.trim() : '';
+    var dlv = custFulfilment(p) === 'Delivery', lel = dlv ? $(p + '-loc') : null, loc = lel ? lel.value.trim() : '';   // pickup: no map needed
     if (loc && !locLink(loc)) { lel.focus(); return toast('That isn\'t a Google Maps link. Tap "Use my current location", or copy the link from Google Maps → Share.', true), null; }
-    if (lel && !loc && !lel.getAttribute('data-saved') && custFulfilment(p) === 'Delivery') {
+    if (lel && !loc && !lel.getAttribute('data-saved')) {
       lel.focus();
       return toast('For delivery, please tap "Use my current location" or paste a Google Maps link, so we can find your house.', true), null;
     }
@@ -2906,7 +2907,11 @@
       } else {
         (tg === 'PRE' ? PRE : FORM).fulfilment = t.dataset.fv;
         var fb = t.parentNode.nextElementSibling;
-        if (fb && fb.getAttribute('data-fee')) setTimeout(function () { showFee(fb.getAttribute('data-fee')); }, 0);
+        if (fb && fb.getAttribute('data-fee')) {
+          var fp = fb.getAttribute('data-fee'), lw = $(fp + '-locwrap');
+          if (lw) lw.hidden = t.dataset.fv !== 'Delivery';   // the map pin is asked only for delivery
+          setTimeout(function () { showFee(fp); }, 0);
+        }
       }
       [].forEach.call(t.parentNode.children, function (b) { b.classList.toggle('on', b === t); });
       return;
