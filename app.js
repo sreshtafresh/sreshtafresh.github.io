@@ -366,18 +366,24 @@
   }
   var BENTO_SIG = '';
 
+  /** Shop grid in its saved order. Before this week's chicken is entered, the pre-book card takes part too
+   *  (same name as the real chicken card, so it keeps its spot when the stock goes in). */
+  function gridList() {
+    var list = CAT.items.slice();
+    if (chickenPending()) list.push({ pre: true, item: chickenPreInfo().name, category: CHICKEN, left: 1 });
+    return siteSort(list, 'items');
+  }
   function renderGrid() {
     // Don't yank the field away while someone is typing a quantity.
     var a = document.activeElement;
     if (a && /INPUT|SELECT/.test(a.tagName) && $('grid').contains(a)) { gridDirty = true; return; }
     gridDirty = false;
     var s = SEARCH.trim().toLowerCase();
-    var items = siteSort(CAT.items, 'items').filter(function (i) {
+    var items = gridList().filter(function (i) {
       return (FILTER === 'all' || i.category === FILTER) && (!s || (i.item + ' ' + i.category).toLowerCase().indexOf(s) >= 0);
     }).sort(function (a, b) { return (b.left > 0) - (a.left > 0); });   // out of stock after everything in stock (keeps the order otherwise)
     if (REVEAL) [].forEach.call($('grid').querySelectorAll('.item'), function (el) { REVEAL.unobserve(el); });
-    var preChick = chickenPending() && (FILTER === 'all' || FILTER === CHICKEN) && (!s || CHICKEN.toLowerCase().indexOf(s) >= 0);
-    $('grid').innerHTML = items.length || preChick ? items.map(itemCard).join('') + (preChick ? chickenPreCard() : '')
+    $('grid').innerHTML = items.length ? items.map(function (it) { return it.pre ? chickenPreCard() : itemCard(it); }).join('')
       : s ? '<div class="empty">Nothing matches “' + esc(SEARCH.trim()) + '”. Try another name 🔍</div>'
       : '<div class="empty">Nothing in stock right now. Please check back soon 🌱</div>';
     [].forEach.call($('grid').querySelectorAll('.item'), function (el, i) { watchReveal(el, (i % 4) * 80); });
@@ -598,7 +604,7 @@
   /** Full shop card */
   function chickenPreCard() {
     var c = chickenPreInfo();
-    return '<div class="item" data-flip-id="chicken-pre">' +
+    return '<div class="item" data-slug="' + esc(itemSlug({ item: c.name })) + '" data-flip-id="chicken-pre">' +
       '<div class="ph Country-Chicken"><span class="em">🐓</span>' +
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="badge">Pre-book</span></div>' +
@@ -2633,7 +2639,7 @@
     [].forEach.call(document.querySelectorAll('[data-color]'), function (el) { add(el, { color: 'section.' + el.dataset.color }); });
     [].forEach.call(document.querySelectorAll('#bento .bt'), function (el) { add(el, { move: 1, img: 'bento.' + el.dataset.tile, color: 'bento.' + el.dataset.tile }); });
     // produce cards in the shop and on the landing page: move only (their pictures and prices come from the staff app)
-    [].forEach.call(document.querySelectorAll('#grid .item[data-key], #heroItems .hc[data-key]'), function (el) { add(el, { move: 1 }); });
+    [].forEach.call(document.querySelectorAll('#grid .item[data-key], #grid .item[data-slug], #heroItems .hc[data-key]'), function (el) { add(el, { move: 1 }); });
     [].forEach.call(document.querySelectorAll('#mosaic .mz'), function (el) {
       var id = el.dataset.tile;
       add(el, { move: 1, img: /^photo/.test(id) ? 'mosaic.' + id : '', color: /^(seed|soil|care|harvest)$/.test(id) ? 'mosaic.' + id : '' });
@@ -2672,7 +2678,7 @@
 
   /** Tiles and produce cards: drag the ⠿ handle onto another one in the same grid to swap them. */
   var ED_MOVABLE = '.bt, .mz, #grid .item, #heroItems .hc';
-  function edId(el) { return el.dataset.tile || el.dataset.key || ''; }
+  function edId(el) { return el.dataset.tile || el.dataset.key || el.dataset.slug || ''; }
   function edDragStart(e, handle) {
     var tile = handle.closest(ED_MOVABLE), grid = tile && tile.parentNode;
     if (!tile) return;
@@ -2693,7 +2699,7 @@
     var under = document.elementFromPoint(e.clientX, e.clientY);
     d.ghost.style.visibility = '';
     var t = under && under.closest(ED_MOVABLE);
-    t = t && t.parentNode === d.grid && t !== d.tile && edId(t) ? t : null;   // not the fixed chicken card
+    t = t && t.parentNode === d.grid && t !== d.tile && edId(t) ? t : null;
     if (d.over !== t) {
       if (d.over) d.over.classList.remove('ed-target');
       if (t) t.classList.add('ed-target');
@@ -2712,13 +2718,14 @@
     if (d.grid.id === 'grid' || d.grid.classList.contains('hero-grid')) {
       // produce cards: swap the two in the full list (the shop grid may be showing only one category)
       key = d.grid.id === 'grid' ? 'items' : 'hero';
-      var list = key === 'items' ? siteSort(CAT.items, 'items') : heroPicks();
+      var list = key === 'items' ? gridList() : heroPicks();
       var bySlug = {};
       CAT.items.forEach(function (it) { bySlug[it.key] = itemSlug(it); });
+      var slugOf = function (el) { return el.dataset.slug || bySlug[el.dataset.key]; };   // data-slug: the chicken pre-book card
       order = list.map(itemSlug);
-      var x = order.indexOf(bySlug[d.tile.dataset.key]), y = order.indexOf(bySlug[d.over.dataset.key]);
+      var x = order.indexOf(slugOf(d.tile)), y = order.indexOf(slugOf(d.over));
       if (x < 0 || y < 0) return;
-      order[x] = bySlug[d.over.dataset.key]; order[y] = bySlug[d.tile.dataset.key];
+      order[x] = slugOf(d.over); order[y] = slugOf(d.tile);
       order = order.slice(0, 40);   // the shop saves up to 40 names per list; anything after keeps its usual place
     } else {
       key = d.grid.id === 'bento' ? 'bento' : 'mosaic';
