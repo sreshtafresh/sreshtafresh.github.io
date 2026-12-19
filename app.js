@@ -22,7 +22,8 @@
   };
   function ic(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
   var EMOJI = { 'Veggies': '🥬', 'Flowers': '🌼', 'Eggs': '🥚', 'Country Chicken': '🐓' };
-  var POLL_MS = 5000;
+  var POLL_MS = 60000;        // stock / prices: once a minute (every order is checked against live stock anyway)
+  var POLL_ORDER_MS = 20000;  // My orders and the order-status page
 
   var CAT = null;                 // catalog from the server
   var CART = load('sf_cart', {}); // item key -> qty
