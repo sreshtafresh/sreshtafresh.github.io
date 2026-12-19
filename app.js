@@ -1238,17 +1238,14 @@
       (it.rating ? '<button class="rate" data-act="reviews" aria-label="See reviews"><i>★</i> ' + it.rating.avg.toFixed(1) + ' <span>(' + it.rating.n + ')</span></button>' : '') +
       '</div></div>' +
       (preBook ? '<div class="sub">Arrives ' + fmtD(CAT.chicken.sunday) + '</div>' : '') +
-      '<select class="pack" data-act="pack" aria-label="Pack size"' + (sold ? ' disabled' : '') + '>' +
-      (sold ? '<option>' + esc(packLabel(it, it.step)) + '</option>'
-        : opts.map(function (o) { return '<option value="' + o + '"' + (o === p ? ' selected' : '') + '>' + packLabel(it, o) + '</option>'; }).join('')) +
-      '</select>' +
-      // price on the left, the Add button beside it
-      '<div class="buy"><div class="price"><b>' + rs(r2(it.price * (sold ? 1 : p))) + '</b>' +
-      (it.mrp > it.price ? '<s class="mrp" title="Market price">' + rs(r2(it.mrp * (sold ? 1 : p))) + '</s>' : '') +
-      (sold ? '<span>/ per ' + (it.unit === 'pcs' ? 'piece' : it.unit) + '</span>' : '') +
-      '</div>' +
-      (sold ? '<button class="btn out" disabled>Sold out</button>'
-        : '<button class="btn gold" data-act="add"' + (full ? ' disabled' : '') + '>Add</button>') + '</div>' +
+      // out of stock: just the photo (black and white, with its banner), the name and "Sold out": no pack, price or button
+      (sold ? '' : '<select class="pack" data-act="pack" aria-label="Pack size">' +
+        opts.map(function (o) { return '<option value="' + o + '"' + (o === p ? ' selected' : '') + '>' + packLabel(it, o) + '</option>'; }).join('') +
+        '</select>' +
+        // price on the left, the Add button beside it
+        '<div class="buy"><div class="price"><b>' + rs(r2(it.price * p)) + '</b>' +
+        (it.mrp > it.price ? '<s class="mrp" title="Market price">' + rs(r2(it.mrp * p)) + '</s>' : '') + '</div>' +
+        '<button class="btn gold" data-act="add"' + (full ? ' disabled' : '') + '>Add</button></div>') +
       (inCart ? '<button class="in-basket" data-act="basket">✓ ' + packLabel(it, inCart) + ' in basket · View</button>' : '') +
       '</div></div>';
   }
