@@ -742,12 +742,12 @@ main.app-main { max-width: none; padding: 0; }
   position: absolute; left: 14px; top: 14px; z-index: 1; background: var(--gold); color: var(--ink);
   font-weight: 800; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; padding: 6px 11px; border-radius: 3px;
 }
+/* sold out: the photo goes black and white, with a small banner in the corner */
 .stamp {
-  position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg);
-  border: 3px solid var(--stamp); color: var(--stamp); background: rgba(255, 255, 255, .88); border-radius: 12px;
-  padding: 6px 14px; font-weight: 900; font-size: clamp(16px, 2.6vw, 27px); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+  position: absolute; z-index: 2; left: 14px; top: 14px; background: var(--ink); color: #fff;
+  font-weight: 800; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 11px; border-radius: 3px; white-space: nowrap;
 }
-.item.sold .ph img, .item.sold .ph .em { filter: grayscale(.7) opacity(.75); }
+.item.sold .ph img, .item.sold .ph .em { filter: grayscale(1); opacity: .85; }
 
 .info { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
 .kicker { color: var(--gold-d); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }

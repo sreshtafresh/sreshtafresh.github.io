@@ -373,7 +373,7 @@
     var s = SEARCH.trim().toLowerCase();
     var items = siteSort(CAT.items, 'items').filter(function (i) {
       return (FILTER === 'all' || i.category === FILTER) && (!s || (i.item + ' ' + i.category).toLowerCase().indexOf(s) >= 0);
-    });
+    }).sort(function (a, b) { return (b.left > 0) - (a.left > 0); });   // out of stock after everything in stock (keeps the order otherwise)
     if (REVEAL) [].forEach.call($('grid').querySelectorAll('.item'), function (el) { REVEAL.unobserve(el); });
     var preChick = chickenPending() && (FILTER === 'all' || FILTER === CHICKEN) && (!s || CHICKEN.toLowerCase().indexOf(s) >= 0);
     $('grid').innerHTML = items.length || preChick ? items.map(itemCard).join('') + (preChick ? chickenPreCard() : '')
