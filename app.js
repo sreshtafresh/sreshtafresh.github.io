@@ -340,7 +340,7 @@
     var T = {};   // the four tiles by name; the saved order (edit mode) decides which slot each one fills
     T.chicken = { name: 'chicken',
       photo: (ch && ch.photo) || (c && c.photo), em: '🐓', cut: 'images/bento-chicken.webp',
-      tag: c && c.sunday && !CAT.shop.isSunday ? 'Pre-book for ' + fmtD(c.sunday) : 'Fresh this Sunday',
+      tag: c && c.sunday && (!CAT.shop.isSunday || (pre && preNextWeek())) ? 'Pre-book for ' + fmtD(preSun()) : 'Fresh this Sunday',
       title: 'Country Chicken', sub: 'From our farm, sold by weight. Pay online or when you receive it.',
       price: chPrice ? '<b>' + rs(chPrice) + '</b><span>/kg</span>' : '',
       btn: ch ? ' data-cat="' + esc(CHICKEN) + '" data-promo="1">Shop now →' : chOpen ? ' data-act="pre">Reserve now →' : (c ? ' disabled>Opens ' + esc(fmtD(c.opensOn)) : '')
@@ -370,7 +370,10 @@
    *  (same name as the real chicken card, so it keeps its spot when the stock goes in). */
   function gridList() {
     var list = CAT.items.slice();
-    if (chickenPending()) list.push({ pre: true, item: chickenPreInfo().name, category: CHICKEN, left: 1 });
+    if (chickenPending()) {
+      list = list.filter(function (i) { return i.category !== CHICKEN; });
+      list.push({ pre: true, item: chickenPreInfo().name, category: CHICKEN, left: 1 });
+    }
     return siteSort(list, 'items');
   }
   function renderGrid() {
@@ -580,13 +583,19 @@
   // ---------- chicken before this week's stock is entered: reserve instead of add ----------
   /** True when no chicken is listed yet but reservations can still be taken (or will open). */
   function chickenPending() {
-    return !!(CAT && CAT.chicken && CAT.chicken.sunday) && !CAT.items.some(function (i) { return i.category === CHICKEN; });
+    if (!(CAT && CAT.chicken && CAT.chicken.sunday)) return false;
+    var ch = CAT.items.filter(function (i) { return i.category === CHICKEN; });
+    // on Sunday, once today's chicken is gone, people can book for next Sunday
+    return !ch.length || (preNextWeek() && !ch.some(function (i) { return i.left > 0; }));
   }
+  /** The Sunday a reservation made now is for (the server says next Sunday when today is Sunday). */
+  function preSun() { return CAT.chicken.bookFor || CAT.chicken.sunday; }
+  function preNextWeek() { return !!(CAT.shop.isSunday && CAT.chicken.bookFor && CAT.chicken.bookFor !== CAT.chicken.sunday); }
   function chickenPreInfo() {
     var c = CAT.chicken;
     return {
       name: c.item || 'Country Chicken', photo: c.photo || '', price: c.lastPrice || 0, open: !!c.preorderOpen,
-      when: c.preorderOpen ? 'For ' + fmtD(c.sunday) : 'Opens ' + fmtD(c.opensOn) + ', ' + hourTxt(c.openHour)
+      when: c.preorderOpen ? 'For ' + fmtD(preSun()) : 'Opens ' + fmtD(c.opensOn) + ', ' + hourTxt(c.openHour)
     };
   }
   /** Small landing-page card */
@@ -1899,11 +1908,21 @@
     var btn = $('preBtn');
     if (btn && !btn.disabled) btn.textContent = preLabel();
   }
+  /** On Sunday: say first that a reservation made now is for next Sunday, then open the form. */
+  function askPre() {
+    if (!preNextWeek()) return openPre();
+    sheetMode = 'preask';
+    showSheet('<div class="sheet-head"><h2>🐓 Booking for next Sunday</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+      '<div class="card"><p style="margin:0 0 8px"><b>Today\'s chicken is already booked.</b></p>' +
+      '<p style="margin:0">If you reserve now, your chicken will be delivered on <b>' + esc(fmtD(preSun())) + '</b> (next Sunday), not today.</p></div>' +
+      '<button class="btn gold big wide" data-act="preGo">Reserve for ' + esc(fmtD(preSun())) + '</button>' +
+      '<button class="btn wide" data-act="close" style="margin-top:10px">Not now</button>');
+  }
   function openPre() {
     var c = CAT.chicken, price = prePrice();
     sheetMode = 'pre';
     showSheet('<div class="sheet-head"><h2>🐓 Reserve country chicken</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
-      '<div class="card"><b>For ' + fmtD(c.sunday) + '</b><div class="hint" style="margin:4px 0 12px">' +
+      '<div class="card"><b>For ' + fmtD(preSun()) + (preNextWeek() ? ' (next Sunday)' : '') + '</b><div class="hint" style="margin:4px 0 12px">' +
       (price ? rs(price) + ' per kg, in 0.5 kg steps (0.5 kg = ' + rs(Math.round(price / 2)) + ').' : 'Sold by weight in 0.5 kg steps.') + '</div>' +
       '<label>How much?</label><div class="stepper light" style="max-width:220px"><button data-act="pdec">−</button>' +
       '<input id="pr-kg" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + PRE.kg + '"><span class="u">kg</span><button data-act="pinc">+</button></div>' +
@@ -2917,7 +2936,8 @@
     else if (act === 'storyX') stopStory();
     else if (act === 'couponX') { FORM.coupon = null; FORM.reqId = ''; renderBasketLines(); }
     else if (act === 'place') placeOrder();
-    else if (act === 'pre') openPre();
+    else if (act === 'pre') askPre();
+    else if (act === 'preGo') openPre();
     else if (act === 'pinc') preKg(0.5);
     else if (act === 'pdec') preKg(-0.5);
     else if (act === 'preSubmit') submitPre();
