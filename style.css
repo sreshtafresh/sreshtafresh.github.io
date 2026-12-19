@@ -980,7 +980,8 @@ main.app-main { max-width: none; padding: 0; }
 /* ---------- bottom sheet ---------- */
 .sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(15, 15, 10, .5); display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
-  width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--soft); border-radius: 14px 14px 0 0;
+  /* dvh = the screen space actually visible: on phones plain vh counts the browser bars too, which pushed the top of the sheet out of reach */
+  width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto; overscroll-behavior: contain; background: var(--soft); border-radius: 14px 14px 0 0;
   padding: 20px 16px calc(22px + env(safe-area-inset-bottom)); animation: up .22s ease-out;
 }
 @keyframes up { from { transform: translateY(30px); opacity: .4; } }
