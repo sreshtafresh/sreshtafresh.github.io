@@ -1691,18 +1691,21 @@
         '<button class="bin" data-act="rm" aria-label="Remove ' + esc(it.item) + ' from the basket" title="Remove">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>';
     }).join('') +
-      (FORM.coupon ? '<div class="sub-line"><span>Items</span><span>' + rs(cartTotal()) + '</span></div>' +
-        '<div class="sub-line cp-off"><span>Coupon ' + esc(FORM.coupon.code) + ' (' + FORM.coupon.pct + '% off)' +
-        ' <button class="cp-x" data-act="couponX" aria-label="Remove coupon">×</button></span><span>−' + rs(couponOff()) + '</span></div>' : '') +
+      (myCoupon() ? '<div class="sub-line"><span>Items</span><span>' + rs(cartTotal()) + '</span></div>' +
+        '<div class="sub-line cp-off"><span>Coupon ' + esc(myCoupon().code) + ' (' + myCoupon().pct + '% off)' + (FORM.coupon ? '' : ' · applied automatically') +
+        (FORM.coupon ? ' <button class="cp-x" data-act="couponX" aria-label="Remove coupon">×</button>' : '') + '</span><span>−' + rs(couponOff()) + '</span></div>' : '') +
       '<div class="total"><span>Total</span><span>' + rs(payTotal()) + '</span></div>' +
-      (FORM.coupon ? '' : '<div class="coupon"><input id="bk-cp" placeholder="Coupon code" maxlength="20" autocapitalize="characters" autocomplete="off">' +
+      (myCoupon() ? '' : '<div class="coupon"><input id="bk-cp" placeholder="Coupon code" maxlength="20" autocapitalize="characters" autocomplete="off">' +
         '<button class="btn ghost" data-act="coupon">Apply</button></div><div id="cp-err"></div>') +
       (cartSavings() > 0 ? '<div class="saving">' + ic('tag') + ' You save ' + rs(cartSavings() + couponOff()) + ' compared to market price</div>' : '');
     $('placeBtn').textContent = placeLabel();
   }
 
   // ---------- coupon (the shop checks the code again when the order is placed) ----------
-  function couponOff() { return FORM.coupon ? Math.round(cartTotal() * FORM.coupon.pct / 100) : 0; }
+  /** The coupon in use: one the customer typed, else the shop's own (switched on in Settings) applied by itself. */
+  function myCoupon() { return FORM.coupon || (CAT && CAT.shop && CAT.shop.coupon) || null; }
+  function couponCode() { var c = myCoupon(); return c ? c.code : ''; }
+  function couponOff() { var c = myCoupon(); return c ? Math.round(cartTotal() * c.pct / 100) : 0; }
   function payTotal() { return r2(cartTotal() - couponOff()); }
   function applyCoupon(btn) {
     var code = ($('bk-cp').value || '').trim();
@@ -1737,7 +1740,7 @@
     FORM.reqId = FORM.reqId || newReqId();
     apiPost({
       action: 'placeOrder', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
-      fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
+      fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: couponCode(),
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     }).then(function (r) {
       if (r.ok) {
@@ -1808,7 +1811,7 @@
     FORM.reqId = FORM.reqId || newReqId();
     Promise.all([loadRazorpay(), apiPost({
       action: 'startPayment', reqId: FORM.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
-      fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: FORM.coupon ? FORM.coupon.code : '',
+      fulfilment: FORM.fulfilment, notes: FORM.notes, coupon: couponCode(),
       items: keys.map(function (k) { return { key: k, qty: CART[k] }; })
     })]).then(function (res) {
       var r = res[1];
@@ -1897,7 +1900,9 @@
   function prePrice() { return (CAT && CAT.chicken && CAT.chicken.lastPrice) || 0; }
   function canPayPre() { return !!(CAT && CAT.shop.razorpay) && prePrice() > 0; }
   function preOnline() { return canPayPre(); }   // reservations are paid online (no pay on delivery)
-  function preTotal() { return Math.round(PRE.kg * prePrice()); }
+  function preFull() { return Math.round(PRE.kg * prePrice()); }
+  function preOff() { var c = myCoupon(); return c ? Math.round(preFull() * c.pct / 100) : 0; }
+  function preTotal() { return preFull() - preOff(); }
   function preLabel() { return preOnline() ? 'Pay now' : 'Online payment unavailable'; }
   function preInfoTxt() {
     return preOnline() ? ic('card') + ' Pay securely now (UPI, card or net banking). We hand over exactly ' + q(PRE.kg) + ' kg on Sunday. Paid reservations can\'t be cancelled.'
@@ -1905,6 +1910,12 @@
   }
   function preRefresh() {
     if ($('pr-total')) $('pr-total').textContent = prePrice() ? rs(preTotal()) : 'By weight';
+    var cpl = $('pr-cp'), cp = myCoupon();
+    if (cpl) {
+      cpl.hidden = !(cp && prePrice());
+      if (cp && prePrice()) cpl.innerHTML = '<div class="sub-line"><span>Chicken</span><span>' + rs(preFull()) + '</span></div>' +
+        '<div class="sub-line cp-off"><span>Coupon ' + esc(cp.code) + ' (' + cp.pct + '% off) · applied automatically</span><span>−' + rs(preOff()) + '</span></div>';
+    }
     if ($('pr-payinfo')) $('pr-payinfo').innerHTML = preInfoTxt();
     var btn = $('preBtn');
     if (btn && !btn.disabled) btn.textContent = preLabel();
@@ -1927,7 +1938,7 @@
       (price ? rs(price) + ' per kg, in 0.5 kg steps (0.5 kg = ' + rs(Math.round(price / 2)) + ').' : 'Sold by weight in 0.5 kg steps.') + '</div>' +
       '<label>How much?</label><div class="stepper light" style="max-width:220px"><button data-act="pdec">−</button>' +
       '<input id="pr-kg" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + PRE.kg + '"><span class="u">kg</span><button data-act="pinc">+</button></div>' +
-      '<div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
+      '<div id="pr-cp" hidden></div><div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
       '<div class="card fulfil-card"><h3 style="margin-bottom:10px">Pickup or delivery?</h3>' + toggle('PRE', 'pr') + '</div>' +
       '<div class="card"><h3 style="margin-bottom:10px">Your details</h3>' + custFields('pr') +
       (canPayPre() && CAT.shop.razorpayTest ? '<div class="hint" style="margin:-4px 0 10px">' + ic('flask') + ' Test mode: no real money is taken.</div>' : '') +
@@ -1959,7 +1970,7 @@
     if (PRE.reqKg !== kg) { PRE.reqId = newReqId(); PRE.reqKg = kg; }
     apiPost({
       action: 'preOrder', reqId: PRE.reqId, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
-      kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
+      kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim(), coupon: couponCode()
     }).then(function (r) {
       if (!r.ok) {
         $('pr-err').innerHTML = '<div class="note err" style="margin:0 0 12px">' + esc(r.error) + '</div>';
@@ -1987,14 +1998,14 @@
   /** Reservation paid online: the shop works out the amount, Razorpay takes it, the shop checks it (like weekly plans). */
   var PRE_REQ = { id: '', sig: '' };   // same request id on a retry, so the shop never saves the reservation twice
   function payPre(c, kg, btn) {
-    var sig = [kg, c.phone, PRE.fulfilment].join('|');
+    var sig = [kg, c.phone, PRE.fulfilment, couponCode()].join('|');
     if (PRE_REQ.sig !== sig) { PRE_REQ.id = newReqId(); PRE_REQ.sig = sig; }
     btn.disabled = true;
     btn.textContent = 'Opening secure payment…';
     var again = function (msg) { btn.disabled = false; btn.textContent = preLabel(); if (msg) toast(msg, true); };
     Promise.all([loadRazorpay(), apiPost({
       action: 'startPrePay', reqId: PRE_REQ.id, phone: c.phone, name: c.name, flat: c.flat, apartment: c.apartment, location: c.location, area: c.area, pincode: c.pincode, whatsapp: c.whatsapp,
-      kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim()
+      kg: kg, fulfilment: PRE.fulfilment, notes: $('pr-notes').value.trim(), coupon: couponCode()
     })]).then(function (res) {
       var r = res[1];
       if (!r.ok) { $('pr-err').innerHTML = '<div class="note err" style="margin:0 0 12px">' + esc(r.error) + '</div>'; return again(); }
