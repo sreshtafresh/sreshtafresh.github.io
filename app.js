@@ -333,7 +333,7 @@
     var box = $('bento');
     if (!box) return;
     var ch = catItems(CHICKEN)[0], c = CAT.chicken, eggs = catItems('Eggs'), veg = catItems('Veggies'), flo = catItems('Flowers');
-    var chPrice = ch ? ch.price : c && c.lastPrice;
+    var chFull = ch ? ch.price : c && c.lastPrice, chPrice = chickenKg(chFull);
     var pre = chickenPending(), chOpen = ch || (pre && c.preorderOpen);
     var egg = eggs[0], eggPack = egg && packs(egg).indexOf(12) >= 0 ? 12 : egg && chosenPack(egg);
     var count = function (n, one, many) { return n + ' ' + (n === 1 ? one : many) + ' in today'; };
@@ -342,7 +342,7 @@
       photo: (ch && ch.photo) || (c && c.photo), em: '🐓', cut: 'images/bento-chicken.webp',
       tag: c && c.sunday && (!CAT.shop.isSunday || (pre && preNextWeek())) ? 'Pre-book for ' + fmtD(preSun()) : 'Fresh this Sunday',
       title: 'Country Chicken', sub: 'From our farm, sold by weight. Pay online or when you receive it.',
-      price: chPrice ? '<b>' + rs(chPrice) + '</b><span>/kg</span>' : '',
+      price: chPrice ? '<b>' + rs(chPrice) + '</b><span>/kg</span>' + (chPrice < chFull ? ' <s>' + rs(chFull) + '</s>' : '') : '',
       btn: ch ? ' data-cat="' + esc(CHICKEN) + '" data-promo="1">Shop now →' : chOpen ? ' data-act="pre">Reserve now →' : (c ? ' disabled>Opens ' + esc(fmtD(c.opensOn)) : '')
     };
     T.eggs = { name: 'eggs',
@@ -606,7 +606,7 @@
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="hc-off">Pre-book</span></div>' +
       '<div class="hc-body"><div class="hc-name">Chicken</div>' +   // short: the full name was cut off on the small card
-      '<div class="hc-row"><span class="hc-price">' + (c.price ? '<b>' + rs(c.price) + '</b>' : '<b>By weight</b>') + '</span>' +
+      '<div class="hc-row"><span class="hc-price">' + (c.price ? '<b>' + rs(chickenKg(c.price)) + '</b>' : '<b>By weight</b>') + '</span>' +
       '<button class="hc-add" data-act="pre" aria-label="Reserve country chicken"' + (c.open ? '' : ' disabled') + '>+</button></div></div></div>';
   }
   var PRE_KGS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];   // weights offered on the card (the reservation window allows up to 20 kg)
@@ -618,11 +618,12 @@
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="badge">Pre-book</span></div>' +
       '<div class="info"><div class="kicker">' + esc(CHICKEN) + '</div>' +
-      '<div class="name-row"><div class="name">' + esc(c.name) + '</div><div class="sub">' + esc(c.when) + (c.price ? ' · ' + rs(c.price) + ' / kg' : '') + '</div></div>' +
+      '<div class="name-row"><div class="name">' + esc(c.name) + '</div><div class="sub">' + esc(c.when) + (c.price ? ' · ' + rs(chickenKg(c.price)) + ' / kg' + (chickenKg(c.price) < c.price ? ' <s>' + rs(c.price) + '</s>' : '') : '') + '</div></div>' +
       // weight, like the pack size on other cards; Reserve opens with it already chosen
       '<select class="pack" data-act="prekg" aria-label="Weight"' + (c.open ? '' : ' disabled') + '>' +
       (PRE_KGS.indexOf(PRE.kg) < 0 ? PRE_KGS.concat([PRE.kg]).sort(function (a, b) { return a - b; }) : PRE_KGS).map(function (k) { return '<option value="' + k + '"' + (k === PRE.kg ? ' selected' : '') + '>' + q(k) + ' kg</option>'; }).join('') + '</select>' +
-      '<div class="buy"><div class="price">' + (c.price ? '<b>' + rs(Math.round(PRE.kg * c.price)) + '</b>' : '<b>By weight</b>') + '</div>' +
+      '<div class="buy"><div class="price">' + (c.price ? '<b>' + rs(Math.round(PRE.kg * chickenKg(c.price))) + '</b>' +
+        (chickenKg(c.price) < c.price ? '<s class="mrp" title="Price before the coupon">' + rs(Math.round(PRE.kg * c.price)) + '</s>' : '') : '<b>By weight</b>') + '</div>' +
       '<button class="btn gold res" data-act="pre"' + (c.open ? '' : ' disabled') + '>' + (c.open ? 'Reserve' : 'Opens soon') + '</button></div>' +
       '</div></div>';
   }
@@ -725,7 +726,7 @@
    *  brief: name and price only, no pack size, so more of the photo shows (landing screen). */
   function smallCard(it, brief) {
     var p = chosenPack(it), photo = photoFor(it, p), inCart = CART[it.key] || 0;
-    var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
+    var tag = priceTag(it, p), off = tag.was ? Math.round((1 - tag.now / tag.was) * 100) : 0;
     return '<div class="hc" data-key="' + esc(it.key) + '">' +
       '<div class="hc-ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || '🧺') + '</span>' +
       (photo ? '<img src="' + esc(photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
@@ -733,7 +734,7 @@
       (off ? '<span class="hc-off">' + off + '% off</span>' : '') + '</div>' +
       '<div class="hc-body"><div class="hc-name">' + esc(it.item) + '</div>' +
       (brief ? '' : '<div class="hc-pack">' + esc(packLabel(it, p)) + (it.rating ? ' · <i>★</i> ' + it.rating.avg.toFixed(1) : '') + '</div>') +
-      '<div class="hc-row"><span class="hc-price"><b>' + rs(r2(it.price * p)) + '</b>' + (off && !brief ? '<s>' + rs(r2(it.mrp * p)) + '</s>' : '') + '</span>' +
+      '<div class="hc-row"><span class="hc-price"><b>' + rs(tag.now) + '</b>' + (off && !brief ? '<s>' + rs(tag.was) + '</s>' : '') + '</span>' +
       (inCart ? '<button class="hc-add in" data-act="basket" aria-label="In basket, view">✓</button>'
         : '<button class="hc-add" data-act="add" aria-label="Add ' + esc(packLabel(it, p) + ' ' + it.item) + '">+</button>') +
       '</div></div></div>';
@@ -776,7 +777,7 @@
   function storyClip(it) { return 'images/stories/' + it.item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.mp4'; }
   function spotSwapHtml(it) {
     var p = chosenPack(it), inCart = CART[it.key] || 0, farm = spotFarm(it);
-    var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
+    var tag = priceTag(it, p), off = tag.was ? Math.round((1 - tag.now / tag.was) * 100) : 0;
     return '<div class="sp-farm"><span>📍</span><div><small>Grown at</small><b>' + esc(farm.name) + '</b> · ' + esc(farm.place) + '</div></div>' +
       '<h2 class="sp-name">' + esc(it.item) + '</h2>' +
       (it.rating ? '<button class="sp-rate" data-act="reviews" data-key="' + esc(it.key) + '"><i>★</i> ' + it.rating.avg.toFixed(1) + ' <span>(' + it.rating.n + ' reviews)</span></button>' : '') +
@@ -785,8 +786,8 @@
       }).join('') + '</ul>' +
       (G && !CALM ? '<button class="sp-play" data-act="story"><i>▶</i> Watch how it was grown</button>' : '') +
       '<div class="sp-buy" data-key="' + esc(it.key) + '">' +
-      '<div class="sp-price"><b>' + rs(r2(it.price * p)) + '</b><span>' + esc(perPack(it, p)) + '</span>' +
-      (off ? '<s>' + rs(r2(it.mrp * p)) + '</s><em>' + off + '% off market price</em>' : '') + '</div>' +
+      '<div class="sp-price"><b>' + rs(tag.now) + '</b><span>' + esc(perPack(it, p)) + '</span>' +
+      (off ? '<s>' + rs(tag.was) + '</s><em>' + off + '% off' + (tag.cp ? ' with ' + esc(couponCode()) : ' market price') + '</em>' : '') + '</div>' +
       (inCart ? '<button class="btn ghost big" data-act="basket">✓ In basket · View</button>'
         : '<button class="btn gold big" data-act="add">Add to basket</button>') + '</div>';
   }
@@ -828,12 +829,12 @@
   var MOSAIC_SIG = '';
   function mosaicVeg(it, size) {
     var p = chosenPack(it), inCart = CART[it.key] || 0;
-    var off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
+    var tag = priceTag(it, p), off = tag.was ? Math.round((1 - tag.now / tag.was) * 100) : 0;
     return '<div class="mz mz-veg ' + size + '" data-key="' + esc(it.key) + '">' +
       '<div class="mz-ph">' + (it.photo ? '<img src="' + esc(it.photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
       '<span class="em">' + (EMOJI[it.category] || '🥬') + '</span></div>' +
       (off ? '<span class="mz-off">' + off + '% off</span>' : '') +
-      '<div class="mz-body"><b>' + esc(it.item) + '</b><div class="mz-row"><span><i>' + rs(r2(it.price * p)) + '</i>' + esc(perPack(it, p)) + '</span>' +
+      '<div class="mz-body"><b>' + esc(it.item) + '</b><div class="mz-row"><span><i>' + rs(tag.now) + '</i>' + esc(perPack(it, p)) + '</span>' +
       (inCart ? '<button class="mz-add in" data-act="basket" aria-label="In basket, view">✓</button>'
         : '<button class="mz-add" data-act="add" aria-label="Add ' + esc(packLabel(it, p) + ' ' + it.item) + '">+</button>') + '</div></div></div>';
   }
@@ -1239,7 +1240,7 @@
     var preBook = it.category === CHICKEN && CAT.chicken && !CAT.shop.isSunday;
     var badge = sold ? '' : preBook ? 'Pre-book' : low ? 'Selling fast' : '';
     var stock = sold ? 'Sold out' : (low ? 'Only ' : '') + q(it.left) + ' ' + unitTxt(it.unit, it.left) + ' left';
-    var p = chosenPack(it), full = !sold && maxPacks(it, p) < 1, photo = photoFor(it, p);
+    var p = chosenPack(it), full = !sold && maxPacks(it, p) < 1, photo = photoFor(it, p), tag = priceTag(it, p);
     return '<div class="item' + (sold ? ' sold' : '') + '" data-key="' + esc(it.key) + '" data-flip-id="' + esc(it.key) + '">' +
       '<div class="ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || '🧺') + '</span>' +
       (photo ? '<img src="' + esc(photo) + '" alt="' + esc(it.item) + '" loading="lazy" onerror="this.remove()">' : '') +
@@ -1258,8 +1259,8 @@
         opts.map(function (o) { return '<option value="' + o + '"' + (o === p ? ' selected' : '') + '>' + packLabel(it, o) + '</option>'; }).join('') +
         '</select>' +
         // price on the left, the Add button beside it
-        '<div class="buy"><div class="price"><b>' + rs(r2(it.price * p)) + '</b>' +
-        (it.mrp > it.price ? '<s class="mrp" title="Market price">' + rs(r2(it.mrp * p)) + '</s>' : '') + '</div>' +
+        '<div class="buy"><div class="price"><b>' + rs(tag.now) + '</b>' +
+        (tag.was ? '<s class="mrp" title="' + (tag.cp ? 'Price before the coupon' : 'Market price') + '">' + rs(tag.was) + '</s>' : '') + '</div>' +
         '<button class="btn gold" data-act="add"' + (full ? ' disabled' : '') + '>Add</button></div>') +
       (inCart ? '<button class="in-basket" data-act="basket">✓ ' + packLabel(it, inCart) + ' in basket · View</button>' : '') +
       '</div></div>';
@@ -1686,18 +1687,20 @@
     box.innerHTML = keys.map(function (k) {
       var it = itemByKey(k);
       return '<div class="line" data-key="' + esc(k) + '"><div class="grow"><div class="name">' + esc(it.item) + '</div><div class="price">' +
-        rs(it.price) + (it.mrp > it.price ? ' <s class="mrp">' + rs(it.mrp) + '</s>' : '') + ' / ' + (it.unit === 'pcs' ? 'piece' : it.unit) + ' · ' + q(it.left) + ' left</div></div>' +
-        stepper(it, CART[k], true, true) + '<div class="amt">' + rs(r2(CART[k] * it.price)) + '</div>' +
+        (function () { var u = it.category === 'Eggs' ? 12 : 1, t = priceTag(it, u);   // eggs: per dozen
+          return rs(t.now) + (t.was ? ' <s class="mrp">' + rs(t.was) + '</s>' : '') + ' / ' + (u === 12 ? 'dozen' : it.unit === 'pcs' ? 'piece' : it.unit); })() +
+        ' · ' + q(it.left) + ' left</div></div>' +
+        stepper(it, CART[k], true, true) + '<div class="amt">' + rs(lineCost(it, CART[k])) + '</div>' +
         '<button class="bin" data-act="rm" aria-label="Remove ' + esc(it.item) + ' from the basket" title="Remove">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>';
     }).join('') +
       (myCoupon() ? '<div class="sub-line"><span>Items</span><span>' + rs(cartTotal()) + '</span></div>' +
-        '<div class="sub-line cp-off"><span>Coupon ' + esc(myCoupon().code) + ' (' + myCoupon().pct + '% off)' + (FORM.coupon ? '' : ' · applied automatically') +
+        '<div class="sub-line cp-off"><span>Coupon ' + esc(myCoupon().code) + ' (' + myCoupon().pct + '% off, rounded)' + (FORM.coupon ? '' : ' · applied automatically') +
         (FORM.coupon ? ' <button class="cp-x" data-act="couponX" aria-label="Remove coupon">×</button>' : '') + '</span><span>−' + rs(couponOff()) + '</span></div>' : '') +
       '<div class="total"><span>Total</span><span>' + rs(payTotal()) + '</span></div>' +
       (myCoupon() ? '' : '<div class="coupon"><input id="bk-cp" placeholder="Coupon code" maxlength="20" autocapitalize="characters" autocomplete="off">' +
         '<button class="btn ghost" data-act="coupon">Apply</button></div><div id="cp-err"></div>') +
-      (cartSavings() > 0 ? '<div class="saving">' + ic('tag') + ' You save ' + rs(cartSavings() + couponOff()) + ' compared to market price</div>' : '');
+      (!myCoupon() && cartSavings() > 0 ? '<div class="saving">' + ic('tag') + ' You save ' + rs(cartSavings() + couponOff()) + ' compared to market price</div>' : '');
     $('placeBtn').textContent = placeLabel();
   }
 
@@ -1705,7 +1708,33 @@
   /** The coupon in use: one the customer typed, else the shop's own (switched on in Settings) applied by itself. */
   function myCoupon() { return FORM.coupon || (CAT && CAT.shop && CAT.shop.coupon) || null; }
   function couponCode() { var c = myCoupon(); return c ? c.code : ''; }
-  function couponOff() { var c = myCoupon(); return c ? Math.round(cartTotal() * c.pct / 100) : 0; }
+  // With a coupon, prices are shown (and charged) as: set price minus the coupon, rounded to the nearest ₹10
+  // (below ₹10: to the rupee), never above the set price. Eggs per pack: tray of 30 and dozen. The shop uses the same rule.
+  function cpRound(full, pct) { var d = full * (1 - pct / 100); return Math.min(full, d < 10 ? Math.round(d) : Math.round(d / 10) * 10); }
+  function lineCost(it, qty) {
+    var c = myCoupon();
+    if (!c) return r2(qty * it.price);
+    if (it.category === 'Eggs') {
+      for (var t = Math.floor(qty / 30 + 1e-9); t >= 0; t--) {
+        var rest = Math.round(qty - 30 * t);
+        if (rest % 12 === 0) return t * cpRound(30 * it.price, c.pct) + rest / 12 * cpRound(12 * it.price, c.pct);
+      }
+      return r2(qty * Math.min(it.price, Math.round(it.price * (1 - c.pct / 100))));
+    }
+    return r2(qty * cpRound(it.price, c.pct));
+  }
+  /** Price of pack p: coupon price against the set price; with no coupon, set price against the market price. */
+  function priceTag(it, p) {
+    var set = r2(it.price * p);
+    if (myCoupon()) { var now = lineCost(it, p); return { now: now, was: now < set ? set : 0, cp: true }; }
+    return { now: set, was: it.mrp > it.price ? r2(it.mrp * p) : 0, cp: false };
+  }
+  /** Chicken per kg after the coupon. */
+  function chickenKg(price) { var c = myCoupon(); return c && price ? cpRound(price, c.pct) : price; }
+  function couponOff() {
+    if (!myCoupon()) return 0;
+    return Math.max(0, r2(cartTotal() - cartKeys().reduce(function (a, k) { return a + lineCost(itemByKey(k), CART[k]); }, 0)));
+  }
   function payTotal() { return r2(cartTotal() - couponOff()); }
   function applyCoupon(btn) {
     var code = ($('bk-cp').value || '').trim();
@@ -1901,7 +1930,7 @@
   function canPayPre() { return !!(CAT && CAT.shop.razorpay) && prePrice() > 0; }
   function preOnline() { return canPayPre(); }   // reservations are paid online (no pay on delivery)
   function preFull() { return Math.round(PRE.kg * prePrice()); }
-  function preOff() { var c = myCoupon(); return c ? Math.round(preFull() * c.pct / 100) : 0; }
+  function preOff() { return preFull() - Math.round(PRE.kg * chickenKg(prePrice())); }
   function preTotal() { return preFull() - preOff(); }
   function preLabel() { return preOnline() ? 'Pay now' : 'Online payment unavailable'; }
   function preInfoTxt() {
@@ -1935,7 +1964,7 @@
     sheetMode = 'pre';
     showSheet('<div class="sheet-head"><h2>🐓 Reserve country chicken</h2><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="card"><b>For ' + fmtD(preSun()) + (preNextWeek() ? ' (next Sunday)' : '') + '</b><div class="hint" style="margin:4px 0 12px">' +
-      (price ? rs(price) + ' per kg, in 0.5 kg steps (0.5 kg = ' + rs(Math.round(price / 2)) + ').' : 'Sold by weight in 0.5 kg steps.') + '</div>' +
+      (price ? rs(chickenKg(price)) + ' per kg' + (chickenKg(price) < price ? ' with ' + esc(couponCode()) + ' (was ' + rs(price) + ')' : '') + ', in 0.5 kg steps (0.5 kg = ' + rs(Math.round(chickenKg(price) / 2)) + ').' : 'Sold by weight in 0.5 kg steps.') + '</div>' +
       '<label>How much?</label><div class="stepper light" style="max-width:220px"><button data-act="pdec">−</button>' +
       '<input id="pr-kg" type="number" inputmode="decimal" step="0.5" min="0.5" value="' + PRE.kg + '"><span class="u">kg</span><button data-act="pinc">+</button></div>' +
       '<div id="pr-cp" hidden></div><div class="total"><span>Total</span><span id="pr-total"></span></div></div>' +
