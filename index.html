@@ -8,12 +8,28 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icon.png?v=2">
   <link rel="apple-touch-icon" href="icon.png?v=2">
+  <!-- Ask the shop for today's items straight away, while the rest of the page is still loading: its answer is the
+       slowest part of a first visit. app.js picks this answer up (see refresh). -->
+  <script src="config.js?v=20270101b"></script>
+  <script>
+    (function () {
+      var api = (window.SF_CONFIG || {}).API_URL || '';
+      if (!api || /PASTE_/.test(api) || !window.fetch) return;
+      window.SF_EARLY = fetch(api + '?api=catalog&t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+      window.SF_EARLY.catch(function () { /* app.js asks again */ });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <!-- ?v= is bumped on every update so browsers fetch the new file instead of an old saved copy -->
   <link rel="preload" as="image" href="images/hero-fields.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20261224b">
+  <!-- landing card photos (computers only: phones don't show those cards) -->
+  <link rel="preload" as="image" href="images/land-country-chicken.webp" media="(min-width: 861px)">
+  <link rel="preload" as="image" href="images/land-country-eggs.webp" media="(min-width: 861px)">
+  <link rel="preload" as="image" href="images/land-chili.webp" media="(min-width: 861px)">
+  <link rel="preload" as="image" href="images/land-tomato.webp" media="(min-width: 861px)">
+  <link rel="stylesheet" href="style.css?v=20270101b">
 </head>
 <body>
   <!-- Header floats over the page: clear over the hero photo, then takes on the colour of the section beneath
@@ -46,7 +62,7 @@
   <section class="band hero" id="hero" data-tone="dark">
     <div class="hero-in">
       <div class="hero-txt">
-        <div class="hero-kicker" data-edit="hero.kicker">Sreshta Farms · Yendada, Visakhapatnam</div>
+        <div class="hero-kicker" data-edit="hero.place">Sreshta Farms · Yendada, Visakhapatnam</div>
         <h1 data-edit="hero.title">Fresh from our farm <em>to your family</em></h1>
         <p data-edit="hero.text">Naturally grown veggies, flowers, country eggs and country chicken, picked on our farm and brought to MK Gold Coast and nearby homes in Yendada.</p>
         <ul class="hero-points">
@@ -55,7 +71,17 @@
         </ul>
         <button class="btn gold big" data-act="shopAll" data-edit="hero.button">Shop all produce ↓</button>
       </div>
-      <div class="hero-items" id="heroItems" aria-label="Fresh today"></div>
+      <!-- The usual four cards are built in, so names and photos show at once like the text. When the shop answers,
+           app.js adds price and + button, and swaps any card that isn't today's pick (sold out, for example).
+           data-sheet = the same photo's address in the Sheet: change the photo there and the new one is used. -->
+      <div class="hero-items" id="heroItems" aria-label="Fresh today">
+        <div class="hero-grid" data-built>
+          <div class="hc"><div class="hc-ph Country-Chicken"><span class="em">🐓</span><img src="images/land-country-chicken.webp" data-sheet="https://lh3.googleusercontent.com/d/1yBQCbgkLb8XdUx7ZOweFYMqvJYTCO7lg=w800" alt="Country Chicken" loading="lazy" onerror="this.remove()"></div><div class="hc-body"><div class="hc-name">Chicken</div></div></div>
+          <div class="hc"><div class="hc-ph Eggs"><span class="em">🥚</span><img src="images/land-country-eggs.webp" data-sheet="https://lh3.googleusercontent.com/d/1FAGt7zcARWgQUdQ0qcGxhkr3jgs6tKVr=w800" alt="Country Eggs" loading="lazy" onerror="this.remove()"></div><div class="hc-body"><div class="hc-name">Country Eggs</div></div></div>
+          <div class="hc"><div class="hc-ph Veggies"><span class="em">🥬</span><img src="images/land-chili.webp" data-sheet="https://lh3.googleusercontent.com/d/1yxdFuBTbTv26JPI4QiL_a0hHib4g6wCu=w800" alt="Chili" loading="lazy" onerror="this.remove()"></div><div class="hc-body"><div class="hc-name">Chili</div></div></div>
+          <div class="hc"><div class="hc-ph Veggies"><span class="em">🥬</span><img src="images/land-tomato.webp" data-sheet="https://lh3.googleusercontent.com/d/1eala0YWz71pE6mZ8bxAZ2cAwU4xkPtRr=w800" alt="Tomato" loading="lazy" onerror="this.remove()"></div><div class="hc-body"><div class="hc-name">Tomato</div></div></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -208,7 +234,6 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
-  <script src="config.js?v=20261224b"></script>
-  <script src="app.js?v=20261224b"></script>
+  <script src="app.js?v=20270101b"></script>
 </body>
 </html>

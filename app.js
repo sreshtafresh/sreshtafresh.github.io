@@ -153,7 +153,10 @@
   function refresh() {
     if (!connected() || fetching) return Promise.resolve();
     fetching = true;
-    return apiGet({ api: 'catalog' }).then(function (r) {
+    // The first time, use the answer index.html already asked for; if that one failed, ask again.
+    var ask = function () { return apiGet({ api: 'catalog' }); }, early = window.SF_EARLY;
+    window.SF_EARLY = null;
+    return (early ? early.catch(ask) : ask()).then(function (r) {
       if (!r.ok) throw new Error(r.error || 'Error');
       setCatalog(r.data, true);
       store('sf_cat', { t: Date.now(), api: API, d: r.data });   // shown straight away on the next visit (see start)
@@ -601,6 +604,7 @@
   /** Small landing-page card */
   function heroChickenCard() {
     var c = chickenPreInfo();
+    c.photo = nearPhoto(c.photo);
     return '<div class="hc">' +
       '<div class="hc-ph Country-Chicken"><span class="em">🐓</span>' +
       (c.photo ? '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + '" loading="lazy" onerror="this.remove()">' : '') +
@@ -650,10 +654,20 @@
     var box = $('heroItems');
     if (!box) return;
     var pre = chickenPending(), picks = heroPicks().slice(0, pre ? 3 : 4);   // the chicken reserve card takes the first spot
+    var built = !!box.querySelector('[data-built]'), had = {};   // built = the cards written in index.html are still showing
+    [].forEach.call(box.querySelectorAll('.hc-ph img'), function (i) { had[i.getAttribute('src')] = i; });
     box.innerHTML = (picks.length || pre ? '<div class="hero-grid">' + (pre ? heroChickenCard() : '') + picks.map(function (it) { return smallCard(it, true); }).join('') + '</div>'
       : '<div class="hero-empty">Today\'s produce is loading…</div>');
     // First time the cards arrive while the landing is on screen: they rise in one after another.
-    var cards = box.querySelectorAll('.hc');
+    var cards = box.querySelectorAll('.hc'), swapped = [];
+    [].forEach.call(cards, function (c) {   // same photo as before: keep the loaded picture, so it doesn't blink
+      var i = c.querySelector('.hc-ph img'), old = i && had[i.getAttribute('src')];
+      if (old) i.parentNode.replaceChild(old, i); else swapped.push(c);
+    });
+    if (built) {   // the cards were on screen from the start: no entrance, only a swapped one fades in
+      heroIntro = true;
+      if (G && !CALM && swapped.length) G.fromTo(swapped, { opacity: 0 }, { opacity: 1, duration: .4, clearProps: 'opacity' });
+    }
     if (!heroIntro && cards.length) {
       heroIntro = true;
       if (G && !CALM && box.getBoundingClientRect().top < innerHeight) {
@@ -707,6 +721,7 @@
     var txt = document.querySelector('.hero-txt'), h = txt && txt.querySelector('h1');
     if (!h || !G || !window.SplitText || CALM) return;
     INTRO.waiting = true;
+    if (document.querySelector('#heroItems [data-built]')) INTRO.timedOut = true;   // cards already there: the text needn't wait for them
     G.set(txt, { autoAlpha: 0 });
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
       INTRO.split = SplitText.create(h, { type: 'words', mask: 'words' });
@@ -725,7 +740,7 @@
   /** Compact card with a quick + button (landing screen and "From our fields").
    *  brief: name and price only, no pack size, so more of the photo shows (landing screen). */
   function smallCard(it, brief) {
-    var p = chosenPack(it), photo = photoFor(it, p), inCart = CART[it.key] || 0;
+    var p = chosenPack(it), photo = nearPhoto(photoFor(it, p)), inCart = CART[it.key] || 0;
     var tag = priceTag(it, p), off = tag.was ? Math.round((1 - tag.now / tag.was) * 100) : 0;
     return '<div class="hc" data-key="' + esc(it.key) + '">' +
       '<div class="hc-ph ' + catCls(it.category) + '"><span class="em">' + (EMOJI[it.category] || '🧺') + '</span>' +
@@ -1225,6 +1240,10 @@
   function maxPacks(it, p) { return Math.floor(r3((it.left - (CART[it.key] || 0)) / p) + 1e-9); }
   /** Basket +/− buttons: eggs move by the dozen so totals stay in packs. */
   function basketStep(it) { return it.category === 'Eggs' ? 12 : it.step; }
+  /** The website's own copy of a Sheet photo, for the cards built into index.html (data-sheet); any other photo as it is. */
+  var NEAR = {};
+  [].forEach.call(document.querySelectorAll('#heroItems img[data-sheet]'), function (i) { NEAR[i.dataset.sheet] = i.getAttribute('src'); });
+  function nearPhoto(url) { return NEAR[url] || url; }
   function photoFor(it, p) { return (it.packPhotos && it.packPhotos[String(p)]) || it.photo || ''; }
 
   // Videos that play over an item's photo while the mouse is on it (item name in lowercase → file).
@@ -1862,7 +1881,8 @@
       name: shop().name || 'Sreshta Fresh', description: 'Order ' + pay.orderId,
       prefill: { name: c.name, contact: '+91' + c.phone },
       notes: { shop_order: pay.orderId }, theme: { color: '#015c30' },
-      timeout: Math.max(60, Math.floor((pay.holdUntil - Date.now()) / 1000) - 20),   // close before the hold ends
+      // close before the hold ends; holdSeconds comes from the shop, so a wrong phone clock can't cut it short
+      timeout: Math.max(60, (typeof pay.holdSeconds === 'number' ? pay.holdSeconds : Math.floor((pay.holdUntil - Date.now()) / 1000)) - 20),
       handler: function (resp) { finished = true; confirmPaid(pay, resp, 0); },
       modal: { confirm_close: true, ondismiss: function () { if (!finished) abandonPay(pay, c); } }
     });
@@ -2088,7 +2108,6 @@
     return '<div class="row2"><a class="btn wa big" href="https://wa.me/91' + ph + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
       '<a class="btn ghost big" href="tel:+91' + ph + '">📞 Call</a></div>';
   }
-  function payUrl(o) { return 'pay.html?o=' + encodeURIComponent(o.id) + '&a=' + o.total; }
   function track(o) {
     if (o.status === 'Cancelled') return '<div style="margin:10px 0 2px"><span class="chip cancel">Cancelled</span></div>';
     var steps = [['Placed', 'Placed'], ['Packed', 'Packed & ready'], ['Completed', 'Received']];
@@ -2124,7 +2143,6 @@
         : o.payment === 'Refunded' ? '↩️ Your payment has been refunded. It reaches your account in 5–7 working days.'
         : '💵 Pay by Cash or PhonePe when you receive it.') + '</div>' +
       '<div class="actions">' + contactButtons('Hi! I just placed order ' + o.id + ' (' + rs(o.total) + ') on the website.') +
-      (o.payment === 'Pending' ? '<a class="btn ghost big wide" href="' + payUrl(o) + '">Pay now by PhonePe / UPI (optional)</a>' : '') +
       '<div class="row2"><a class="btn big" href="#orders">🧾 My orders</a><a class="btn big" href="#">🛒 Shop more</a></div></div>';
   }
 
@@ -2195,8 +2213,7 @@
           : '<span class="chip">' + (o.planId ? 'Subscription · prepaid' : o.payment === 'Razorpay' ? 'Paid online' : 'Paid · ' + esc(o.payment)) + '</span>') +
         '</div></div>' + (o.type === 'Online' ? track(o) : '') +
         (o.fulfilment === 'Delivery' && (o.status === 'Placed' || o.status === 'Packed') ? '<div class="hint" style="margin:6px 0 0">' + driverLine(o.driverFee) + '</div>' : '') +
-        ((unpaid || open) ? '<div class="actions" style="margin-top:10px">' +
-          (unpaid ? '<a class="btn gold" href="' + payUrl(o) + '">Pay ' + rs(o.total) + ' by PhonePe / UPI</a>' : '') +
+        (open ? '<div class="actions" style="margin-top:10px">' +
           (open ? '<button class="btn danger" data-act="cancelOrder" data-id="' + esc(o.id) + '" data-paid="' + (o.payment === 'Razorpay' ? o.total : '') + '">Cancel order</button>' : '') + '</div>' : '') +
         (rv ? (rv.rated < rv.items
           ? '<div class="actions" style="margin-top:10px"><button class="btn gold" data-act="rate" data-id="' + esc(o.id) + '">⭐ Rate your items</button></div>'
@@ -2428,6 +2445,8 @@
     groups.forEach(function (sel) {
       [].forEach.call(document.querySelectorAll(sel), function (el, i) {
         el.classList.add('rv');
+        // landing cards already on screen stay put instead of fading out and back in
+        if (sel === '#heroItems' && el.getBoundingClientRect().top < innerHeight * 0.92) el.classList.add('in');
         el.style.setProperty('--rv-d', (sel === '.hero-txt > *' || sel === '.sp-txt > *' ? i * 90 : sel === '.sp-photo' ? 200
           : 0) + 'ms');
         io.observe(el);

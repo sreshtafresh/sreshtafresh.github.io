@@ -1,5 +1,4 @@
 User-agent: *
-Disallow: /pay.html
 Disallow: /editmainpage
 Disallow: /staff
 Disallow: /board
